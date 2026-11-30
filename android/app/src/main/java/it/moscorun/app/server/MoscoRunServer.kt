@@ -70,6 +70,12 @@ class MoscoRunServer(baseUrl: String, private val token: String,
         is PostAnswer.Failed -> ScienceOutcome.RETRY
     }
 
+    /** Existing weighing endpoint accepts authenticated device tokens, including PhoneBridge. */
+    fun uploadWeighing(json: String): Int = when (val answer = post("/api/v1/ingest/weighings", json, gzip = false)) {
+        is PostAnswer.Response -> answer.code
+        is PostAnswer.Failed -> 0
+    }
+
     private sealed interface PostAnswer {
         data class Response(val code: Int, val body: String?) : PostAnswer
 
@@ -77,7 +83,7 @@ class MoscoRunServer(baseUrl: String, private val token: String,
     }
 
     /** POST of a gzip-compressed JSON body; the answer is read whatever its status. */
-    private fun post(path: String, json: String): PostAnswer {
+    private fun post(path: String, json: String, gzip: Boolean = true): PostAnswer {
         val connection = URI(base + path).toURL().openConnection() as HttpURLConnection
         return try {
             connection.requestMethod = "POST"
@@ -87,10 +93,11 @@ class MoscoRunServer(baseUrl: String, private val token: String,
             connection.instanceFollowRedirects = false
             connection.setRequestProperty("Authorization", "Bearer $token")
             connection.setRequestProperty("Content-Type", "application/json")
-            connection.setRequestProperty("Content-Encoding", "gzip")
+            if (gzip) connection.setRequestProperty("Content-Encoding", "gzip")
             connection.setRequestProperty("Accept", "application/json")
             connection.setChunkedStreamingMode(0)
-            GZIPOutputStream(connection.outputStream).use { it.write(json.toByteArray()) }
+            if (gzip) GZIPOutputStream(connection.outputStream).use { it.write(json.toByteArray()) }
+            else connection.outputStream.use { it.write(json.toByteArray()) }
             val code = connection.responseCode
             val body = (if (code < 400) connection.inputStream else connection.errorStream)?.use { it.readBytes().decodeToString() }
             PostAnswer.Response(code, body)
