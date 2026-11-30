@@ -2,7 +2,7 @@
 
 Assistente personale per allenamenti e forma fisica: raccoglie peso e allenamenti e confronta il lavoro svolto con quello programmato. La prima applicazione è il percorso Roma–Ostia e Berlino; le entità del prodotto restano indipendenti dalle gare.
 
-**Stato (26 novembre 2026):** backend, cruscotto web, app Android e script di installazione sono rilasciati in continuo (GitHub Releases e GHCR) e testati in CI su uno stack reale. **Non implementato:** acquisizione Bluetooth della bilancia tramite app Android (prossime fasi, sotto). Ogni installazione è self-hosted e personale: un server per atleta, configurato solo da `.env`.
+**Stato (26 novembre 2026):** backend, cruscotto web, app Android e script di installazione sono rilasciati in continuo (GitHub Releases e GHCR) e testati in CI su uno stack reale. **Bilancia:** acquisizione Bluetooth su Android 12+ in fase di validazione, con conferma esplicita e sincronizzazione al server. Ogni installazione è self-hosted e personale: un server per atleta, configurato solo da `.env`.
 
 Questo repository contiene tutti i sorgenti. L'SDK Samsung (non ridistribuibile), le chiavi di firma e l'APK ufficiale stanno in un repository privato separato: vedi [docs/github.md](docs/github.md).
 
@@ -18,7 +18,7 @@ Questo repository contiene tutti i sorgenti. L'SDK Samsung (non ridistribuibile)
 | Cruscotto web | React 19, TypeScript strict, Vite, TanStack Query | Accesso, andamento del peso, freschezza delle sorgenti, gestione dispositivi |
 | Contratto API | OpenAPI 3.1 generato in build ([contracts/](contracts/)) | I tipi TypeScript del cruscotto sono generati dal contratto e verificati in CI |
 | Distribuzione | Un'immagine container multi-arch su GHCR, Docker Compose | Aggiornamento con un comando, backup e rollback automatici |
-| Bilancia | Android, Kotlin, Bluetooth LE | **Non implementato**: scansione e associazione nell'app MoscoRun, acquisizione diretta della Xiaomi |
+| Bilancia | Android, Kotlin, Bluetooth LE | Implementazione candidata: scansione, selezione, peso e impedenza Xiaomi; prova hardware da effettuare |
 | App Android | Kotlin, Samsung Health Data SDK, Health Connect, WorkManager | Sincronizzazione durevole degli allenamenti verso il server e consultazione dal server: [android](android/README.md). Prove sul telefono reale in corso |
 
 ## Prossime fasi
@@ -32,7 +32,7 @@ I test di questa versione non coprono le fasi non implementate.
 
 ## Percorso dei dati
 
-- Bilancia Xiaomi → Bluetooth dello smartphone → app MoscoRun → `POST /api/v1/ingest/weighings` (autorizzazione del telefono da validare). Percorso previsto, non ancora implementato.
+- Bilancia Xiaomi → Bluetooth dello smartphone → app MoscoRun → `POST /api/v1/ingest/weighings` (autorizzazione del telefono da validare). Percorso implementato nella PR, da validare sul dispositivo reale.
 - Smartwatch Galaxy → Samsung Health → Samsung Health Data SDK (predefinito) oppure Health Connect → app Android → API autenticata.
 - Archivio PostgreSQL → cruscotto React servito dalla stessa applicazione.
 
