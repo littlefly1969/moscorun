@@ -1,0 +1,31 @@
+# Bilancia BLE su Android
+
+**Stato:** decisione architetturale approvata dall'utente il 30 novembre 2026; implementazione ancora da completare. Tracciamento: [#3](https://github.com/littlefly1969/moscorun/issues/3).
+
+## Percorso
+
+Xiaomi Mi Body Composition Scale 2 → Bluetooth LE del telefono → MoscoRun Android → coda locale → API HTTPS → PostgreSQL → app e cruscotto scientifico.
+
+Il server non scansiona dispositivi BLE e non richiede BlueZ, Python, un adattatore USB o vicinanza fisica alla bilancia. Non è richiesta l'app Zepp Life. La sorgente bilancia è aggiuntiva rispetto a Samsung Data SDK e Health Connect.
+
+## Moduli e responsabilità
+
+- Adattatore Android BLE: verifica disponibilità e permessi a runtime in funzione della versione Android; scansione esplicita, limitata nel tempo, arrestata quando l'utente esce. Riconoscimento del modello da annunci verificati, scelta esplicita se più dispositivi; configurazione persistente, rimozione e nuova associazione. Non assumere che sia necessario un bonding a livello di sistema.
+- Decoder puro Kotlin: modello iniziale XMTZC05HM (da confermare con etichetta e fixture reali); validazione lunghezza, flags, unità, timestamp, stabilità e fine pesata; scarto pacchetti estranei o malformati. Peso in kg e impedenza in ohm solo se appartenenti alla medesima misura. Non ricostruire impedenze assenti. Verificare su hardware quali flag identificano una pesata completa.
+- Repository locale SQLite: transazione per persistere evento e chiave di idempotenza prima di confermare l'acquisizione; isolamento account/server; duplicati radio della stessa pesata non generano nuovi eventi. Due pesate realmente distinte non sono deduplicate per il solo peso. Coda durevole anche dopo terminazione processo o riavvio.
+- Worker: invio autenticato tramite le convenzioni di sincronizzazione già esistenti, con rete, retry/backoff, classificazione errori e conferma server. Non bloccare gli allenamenti se la bilancia è indisponibile.
+- Server: riusare l'endpoint POST /api/v1/ingest/weighings e l'archivio pesate. Il contratto attuale accetta sourceEventId, measuredAt, weightKg e impedanceOhm (nullable). Verificare la policy per PhoneBridge; se occorre estenderla, testare minimo privilegio e separazione dalle credenziali ScaleAgent. Non esporre token in chiaro; riusare configurazione sicura del telefono. Conservare identità/provenienza della bilancia distinta dal token; verificare se servono campi aggiuntivi e migrazione compatibile.
+- Interfaccia: Dispositivi/Corpo, stato Bluetooth, ricerca, dispositivo selezionato, pesata in corso, definitiva, in coda, sincronizzata, ultimo errore, ultimo successo e storico. Per ogni metrica distinguere indisponibilità, misura diretta, dato stimato dal produttore, derivazione MoscoRun. Il timestamp della misura è distinto da quello di ricezione.
+- Scienza: coordinamento con PR #116; non creare un catalogo parallelo. Peso e impedenza sono misure di origine; composizione corporea richiede un algoritmo documentato, versione, profilo atleta e limiti. Nessuna stima se mancano prerequisiti; non confondere acqua in L con massa in kg. Attribuzione esplicita in caso di bilancia condivisa. Nessuna deduplicazione distruttiva tra fonti.
+
+## Criteri di rilascio
+
+1. Fixture BLE reali anonimizzate con confronto hardware, decoder e test su dati invalidi/non definitivi/unità/impedenza assente; test del flusso di selezione e perdita dei permessi.
+2. Coda testata per riavvio, offline, retry, duplicati radio, idempotenza server e account diversi. Test delle policy di autorizzazione.
+3. CI Android e backend verdi; APK ufficiale firmato e installazione in place senza perdita di configurazione.
+4. Pesata fisica: misura ricevuta, conservata e visualizzata su telefono e server; misure intermedie non archiviate; verifica offline e successiva sincronizzazione.
+5. Nessuna regressione Samsung/Health Connect e nessuna dipendenza Bluetooth del server.
+
+## Limiti
+
+La prima versione acquisisce con una sessione di scansione avviata dall'utente; il background va validato separatamente secondo i limiti Android. Non si garantiscono pesate avvenute con telefono spento, fuori portata o senza una scansione attiva. Le stime bioimpedenziometriche non sono misure cliniche. Il contratto corrente non dimostra l'autorizzazione del token Android, né la presenza di tutte le metriche derivate. La presente specifica non certifica l'implementazione o la prova su hardware.
