@@ -70,6 +70,9 @@ class ScaleActivity : ComponentActivity() {
         history = text("")
         setContentView(ScrollView(this).apply { addView(panel) })
         refreshHistory()
+        target?.let { t ->
+            if (ScaleQueue(this).use { it.list(t.scope, pending = true).isNotEmpty() }) ScaleWorker.schedule(this, t.scope)
+        }
     }
 
     private fun allowed(): Boolean = Build.VERSION.SDK_INT >= 31 &&
@@ -175,5 +178,5 @@ class ScaleActivity : ComponentActivity() {
         }
     }
 
-    override fun onStop() { stopScan(); super.onStop() }
+    override fun onStop() { stopScan(); clearReading(); super.onStop() }
 }
