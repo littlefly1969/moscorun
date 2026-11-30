@@ -1,6 +1,6 @@
 # Bilancia BLE su Android
 
-**Stato:** decisione architetturale approvata dall'utente il 30 novembre 2026; implementazione ancora da completare. Tracciamento: [#3](https://github.com/littlefly1969/moscorun/issues/3).
+**Stato:** decisione architetturale approvata dall'utente il 30 novembre 2026; prima implementazione candidata in PR #119, non ancora validata sul dispositivo. Tracciamento: [#3](https://github.com/littlefly1969/moscorun/issues/3).
 
 ## Percorso
 
@@ -26,6 +26,10 @@ Il server non scansiona dispositivi BLE e non richiede BlueZ, Python, un adattat
 4. Pesata fisica: misura ricevuta, conservata e visualizzata su telefono e server; misure intermedie non archiviate; verifica offline e successiva sincronizzazione.
 5. Nessuna regressione Samsung/Health Connect e nessuna dipendenza Bluetooth del server.
 
+## Stato della PR #119
+
+Il percorso base include decoder 181B, scansione in primo piano e selezione esplicita, salvataggio manuale di un evento, SQLite, WorkManager, storico locale e POST all'API. Il test server copre PhoneBridge e replay; i test decoder usano pacchetti sintetici, non fixture acquisite dalla bilancia dell'utente. Il centro scientifico server già inventaria le pesate e il conteggio con impedenza. Le metriche derivate non sono ancora calcolate: servono algoritmo adatto alla geometria piede-piede e profilo atleta. La coda usa un digest di URL e token: un cambio di token isola la vecchia coda, che non viene automaticamente migrata, per evitare invii all'account errato. L'istante è quello di ricezione sul telefono, non l'orologio BLE. La conferma esplicita evita salvataggi multipli di una sessione, ma il recupero di misure storiche e la deduplicazione tra sessioni/fonti non sono ancora validati.
+
 ## Limiti
 
-La prima versione acquisisce con una sessione di scansione avviata dall'utente; il background va validato separatamente secondo i limiti Android. Non si garantiscono pesate avvenute con telefono spento, fuori portata o senza una scansione attiva. Le stime bioimpedenziometriche non sono misure cliniche. Il contratto corrente non dimostra l'autorizzazione del token Android, né la presenza di tutte le metriche derivate. La presente specifica non certifica l'implementazione o la prova su hardware.
+La prima versione acquisisce con una sessione di scansione avviata dall'utente; il background va validato separatamente secondo i limiti Android. Non si garantiscono pesate avvenute con telefono spento, fuori portata o senza una scansione attiva. Le stime bioimpedenziometriche non sono misure cliniche. Il contratto corrente non dimostra l'autorizzazione del token Android, né la presenza di tutte le metriche derivate. La presente specifica non certifica la prova su hardware né il completamento dei criteri di rilascio.
