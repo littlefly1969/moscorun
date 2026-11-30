@@ -1,11 +1,11 @@
 # Architettura proposta
 
-La base applicativa è ASP.NET Core su .NET 10 LTS con PostgreSQL e un cruscotto React servito dalla stessa applicazione. Il servizio Bluetooth Python resta un adattatore hardware; Kotlin resta il ponte Android. I dettagli di prodotto e installazione sono in `prodotto.md` e `deploy-linux.md`.
+La base applicativa è ASP.NET Core su .NET 10 LTS con PostgreSQL e un cruscotto React servito dalla stessa applicazione. Kotlin è il ponte Android e ospiterà l'adattatore Bluetooth della bilancia; il server non richiede un controller Bluetooth. I dettagli di prodotto e installazione sono in `prodotto.md` e `deploy-linux.md`.
 
-## Implementazione attuale (incremento 1)
+## Architettura attuale e percorso BLE previsto
 
 ```
-Agente bilancia ──Bearer mr1_…──▶ POST /api/v1/ingest/weighings ─┐
+Android / BLE  ──Bearer mr1_…──▶ POST /api/v1/ingest/weighings ─┐
 App Android    ──Bearer mr1_…──▶ POST /api/v1/ingest/workouts ──┤   ASP.NET Core (.NET 10)
 Browser ──cookie di sessione──▶ /api/auth, /api/v1/* ───────────┼─▶ Domain ─▶ EF Core ─▶ PostgreSQL
         ◀── cruscotto React (file statici, stessa origine) ─────┘
@@ -42,13 +42,11 @@ Fonte attuale: Samsung Health Data SDK letto dall'app Android (variante completa
 - **Visualizzazione:** cruscotto web (Google Maps JavaScript se configurato, altrimenti tracciato SVG senza cartografia) e app Android, che rilegge elenco e percorso con il proprio token (criterio `workout-reader`: sessione web oppure token di tipo telefono; un token bilancia riceve 403). Fornitore delle mappe in `Maps:*`, zone private in `Privacy:RouteZones`: vedi [deploy-linux.md](deploy-linux.md#mappe-e-zone-private).
 - **Valori mancanti:** restano mancanti. L'app scarta i campioni fuori dall'intervallo fisico (es. 0 bpm scritto dall'orologio senza contatto) invece di rifiutare l'intero allenamento.
 
-## Acquisizione diretta della bilancia
+## Acquisizione diretta della bilancia (prevista, non implementata)
 
-Il server dispone di Bluetooth LE, integrato oppure tramite adattatore USB, ed è collocato entro portata della bilancia. Su Linux il servizio può usare BlueZ e una libreria come Bleak per ricevere i pacchetti BLE.
+Decisione del 30 novembre 2026: il telefono Android, non il server Linux, riceve gli annunci BLE. Modello iniziale Xiaomi Mi Body Composition Scale 2 (XMTZC05HM, da confermare sul dispositivo). Non si assume che tutti i modelli Xiaomi usino lo stesso protocollo o siano leggibili senza chiavi. L'acquisizione è indipendente dalla scelta Samsung/Health Connect e non richiede Zepp Life. Il server conserva la funzione di archivio e analisi. Il percorso pesate con token PhoneBridge richiede verifica della policy e test di integrazione prima del rilascio.
 
-Per modelli Xiaomi documentati, tra cui XMTZC02HM e XMTZC05HM, peso e impedenza possono essere trasmessi tramite broadcast BLE. Il modello effettivamente posseduto non è ancora noto: non si assume che tutti i prodotti Xiaomi usino lo stesso protocollo o che siano sempre leggibili senza chiavi.
-
-Passi del servizio:
+Passi del modulo Android:
 
 1. Identificare il dispositivo e il protocollo senza salvare continuamente gli annunci di altri dispositivi vicini.
 2. Decodificare unità, peso e indicatori di stabilità/fine pesata.
@@ -57,7 +55,7 @@ Passi del servizio:
 5. Salvare impedenza soltanto se presente nella stessa misura: non riutilizzare valori di una pesata precedente.
 6. Conservare la provenienza e lo stato di attribuzione alla persona. Se la bilancia è condivisa, il peso da solo non basta per identificare con certezza l'utente.
 
-Non promettiamo il recupero di pesate avvenute a servizio spento: la disponibilità di memoria e storico dipende dal modello.
+Usare scansione esplicita e limitata nel tempo, selezione persistente del dispositivo, coda SQLite con retry WorkManager e idempotenza sul server. L'acquisizione in background è un'estensione da validare contro i vincoli Android; non promettiamo pesate a telefono spento o fuori portata. Specifica e criteri in [#3](https://github.com/littlefly1969/moscorun/issues/3) e [bilancia-android.md](bilancia-android.md).
 
 ## Samsung Health
 
@@ -92,7 +90,7 @@ Modello iniziale proposto:
 
 Gli ID della fonte e le revisioni consentono aggiornamenti idempotenti. Gestire paginazione, interruzioni, correzioni, cancellazioni e scadenza dei checkpoint con risincronizzazione. Evitare doppio conteggio se la stessa attività arriva anche da altre fonti.
 
-API per il telefono autenticata; trasferimento cifrato o tramite rete privata opportunamente configurata. Database e backup fuori dal repository. Nessuna credenziale nel codice e nessun dato sanitario nei log ordinari. Il servizio di acquisizione ha un solo processo proprietario del Bluetooth.
+API per il telefono autenticata; trasferimento cifrato o tramite rete privata opportunamente configurata. Database e backup fuori dal repository. Nessuna credenziale nel codice e nessun dato sanitario nei log ordinari. Il modulo Android è l'unico proprietario applicativo della scansione della bilancia.
 
 ## Analisi e pianificazione
 
