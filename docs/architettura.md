@@ -42,9 +42,9 @@ Fonte attuale: Samsung Health Data SDK letto dall'app Android (variante completa
 - **Visualizzazione:** cruscotto web (Google Maps JavaScript se configurato, altrimenti tracciato SVG senza cartografia) e app Android, che rilegge elenco e percorso con il proprio token (criterio `workout-reader`: sessione web oppure token di tipo telefono; un token bilancia riceve 403). Fornitore delle mappe in `Maps:*`, zone private in `Privacy:RouteZones`: vedi [deploy-linux.md](deploy-linux.md#mappe-e-zone-private).
 - **Valori mancanti:** restano mancanti. L'app scarta i campioni fuori dall'intervallo fisico (es. 0 bpm scritto dall'orologio senza contatto) invece di rifiutare l'intero allenamento.
 
-## Acquisizione diretta della bilancia (prevista, non implementata)
+## Acquisizione diretta della bilancia (implementazione candidata)
 
-Decisione del 30 novembre 2026: il telefono Android, non il server Linux, riceve gli annunci BLE. Modello iniziale Xiaomi Mi Body Composition Scale 2 (XMTZC05HM, da confermare sul dispositivo). Non si assume che tutti i modelli Xiaomi usino lo stesso protocollo o siano leggibili senza chiavi. L'acquisizione è indipendente dalla scelta Samsung/Health Connect e non richiede Zepp Life. Il server conserva la funzione di archivio e analisi. Il percorso pesate con token PhoneBridge richiede verifica della policy e test di integrazione prima del rilascio.
+Decisione del 30 novembre 2026: il telefono Android, non il server Linux, riceve gli annunci BLE. Modello iniziale Xiaomi Mi Body Composition Scale 2 (XMTZC05HM, da confermare sul dispositivo). Non si assume che tutti i modelli Xiaomi usino lo stesso protocollo o siano leggibili senza chiavi. L'acquisizione è indipendente dalla scelta Samsung/Health Connect e non richiede Zepp Life. Il server conserva la funzione di archivio e analisi. La policy di acquisizione esistente accetta PhoneBridge; il test di integrazione verifica l'invio e il replay, da eseguire in CI.
 
 Passi del modulo Android:
 
