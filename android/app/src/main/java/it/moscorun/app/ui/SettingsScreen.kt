@@ -38,6 +38,12 @@ class SettingsScreen(private val setup: (AppHost) -> ServerSetup) : Screen() {
         serverCard()
         sourceCard()
         scienceCard()
+        card {
+            label("Bilancia Bluetooth", 17f, bold = true)
+            action("Xiaomi · Pesate e impedenza") {
+                host.activity.startActivity(android.content.Intent(host.activity, it.moscorun.app.scale.ScaleActivity::class.java))
+            }
+        }
         scheduleCard()
         card {
             label("Informazioni", 17f, bold = true)
