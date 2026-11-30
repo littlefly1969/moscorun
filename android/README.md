@@ -30,9 +30,9 @@ dalla scheda **Dati scientifici** delle Impostazioni; senza permessi la sincroni
 L'app d'origine di ogni valore (per esempio Samsung Health) resta registrata sul server. Specifica:
 [docs/scientific-ingestion.md](../docs/scientific-ingestion.md).
 
-### Bilancia Bluetooth (in progettazione, non disponibile nell'APK attuale)
+### Bilancia Bluetooth (Android 12+, da validare sul dispositivo)
 
-L'app acquisirà direttamente le pesate Xiaomi Mi Body Composition Scale 2 tramite BLE, indipendentemente da Samsung Health Data SDK e Health Connect. Peso e impedenza saranno registrati localmente e sincronizzati con il server tramite l'API pesate, con autorizzazione PhoneBridge da verificare. Nessun Bluetooth richiesto sul server. Specifica: [bilancia Android](../docs/bilancia-android.md), [issue #3](https://github.com/littlefly1969/moscorun/issues/3).
+Da Impostazioni → Bilancia Bluetooth → Xiaomi · Pesate e impedenza, avviare la scansione, selezionare la bilancia, attendere l'impedenza e confermare la propria pesata. La coda locale conserva peso e impedenza (se presente) e il worker invia all'API pesate con il token PhoneBridge già configurato. La scansione richiede Android 12 o successivo; non funziona con app chiusa. Il salvataggio esplicito autorizza l'invio della singola pesata. Nessun Bluetooth richiesto sul server. Specifica: [bilancia Android](../docs/bilancia-android.md), [issue #3](https://github.com/littlefly1969/moscorun/issues/3).
 
 ### Configurazione una tantum
 
