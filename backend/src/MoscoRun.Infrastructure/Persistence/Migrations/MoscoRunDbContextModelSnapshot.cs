@@ -23,6 +23,151 @@ namespace MoscoRun.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("MoscoRun.Infrastructure.Persistence.OmronProfileRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedNever()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.Property<string>("CuffKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("cuff_key");
+
+                    b.Property<int>("UserSlot")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_slot");
+
+                    b.Property<DateTimeOffset>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<bool>("ExclusiveUse")
+                        .HasColumnType("boolean")
+                        .HasColumnName("exclusive_use");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_omron_profiles");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_omron_profiles_owner_id");
+
+                    b.HasIndex("CuffKey", "UserSlot")
+                        .IsUnique()
+                        .HasDatabaseName("ix_omron_profiles_cuff_key_user_slot")
+                        .HasFilter("revoked_at IS NULL");
+
+                    b.ToTable("omron_profiles", "moscorun");
+                });
+
+            modelBuilder.Entity("MoscoRun.Infrastructure.Persistence.OmronReadingRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedNever()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<Guid>("BindingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("binding_id");
+
+                    b.Property<string>("CuffKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("cuff_key");
+
+                    b.Property<int>("UserSlot")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_slot");
+
+                    b.Property<string>("RecordKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("record_key");
+
+                    b.Property<string>("NativeHex")
+                        .IsRequired()
+                        .HasMaxLength(28)
+                        .HasColumnType("character varying(28)")
+                        .HasColumnName("native_hex");
+
+                    b.Property<int>("MemorySlot")
+                        .HasColumnType("integer")
+                        .HasColumnName("memory_slot");
+
+                    b.Property<DateTimeOffset>("MeasuredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("measured_at");
+
+                    b.Property<int>("OffsetMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("offset_minutes");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<int>("Systolic")
+                        .HasColumnType("integer")
+                        .HasColumnName("systolic");
+
+                    b.Property<int>("Diastolic")
+                        .HasColumnType("integer")
+                        .HasColumnName("diastolic");
+
+                    b.Property<int>("Pulse")
+                        .HasColumnType("integer")
+                        .HasColumnName("pulse");
+
+                    b.Property<bool>("Movement")
+                        .HasColumnType("boolean")
+                        .HasColumnName("movement");
+
+                    b.Property<bool>("IrregularHeartbeat")
+                        .HasColumnType("boolean")
+                        .HasColumnName("irregular_heartbeat");
+
+                    b.Property<bool>("ManuallyConfirmed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("manually_confirmed");
+
+                    b.Property<DateTimeOffset?>("ExcludedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("excluded_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_omron_readings");
+
+                    b.HasIndex("OwnerId", "MeasuredAt")
+                        .HasDatabaseName("ix_omron_readings_owner_id_measured_at");
+
+                    b.HasIndex("CuffKey", "UserSlot", "RecordKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_omron_readings_cuff_key_user_slot_record_key");
+
+                    b.ToTable("omron_readings", "moscorun");
+                });
+
             modelBuilder.Entity("MoscoRun.Infrastructure.Persistence.ScientificObservationRow", b =>
                 {
                     b.Property<Guid>("OwnerId")
@@ -1350,6 +1495,26 @@ namespace MoscoRun.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_science_diagnostics_asp_net_users_owner_id");
+                });
+
+            modelBuilder.Entity("MoscoRun.Infrastructure.Persistence.OmronProfileRow", b =>
+                {
+                    b.HasOne("MoscoRun.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_omron_profiles_asp_net_users_owner_id");
+                });
+
+            modelBuilder.Entity("MoscoRun.Infrastructure.Persistence.OmronReadingRow", b =>
+                {
+                    b.HasOne("MoscoRun.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_omron_readings_asp_net_users_owner_id");
                 });
 
 #pragma warning restore 612, 618
