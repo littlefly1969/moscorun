@@ -76,7 +76,13 @@ internal class OmronLocalStore(context: Context) : SQLiteOpenHelper(context.appl
                     put("movement", record.movement); put("irregular", record.irregular); put("status", record.status.name)
                     put("manual", record.manual); put("server_id", record.serverId); put("detail", record.detail)
                 }
-                db.insertWithOnConflict("reading", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+                val inserted = db.insertWithOnConflict("reading", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+                if (inserted == -1L) {
+                    db.query("reading", arrayOf("raw"), "scope=? AND assignment=? AND record_key=?",
+                        arrayOf(profile.scope, profile.assignment, record.key), null, null, null).use { existing ->
+                        check(existing.moveToFirst() && existing.getString(0) == record.raw) { "Persistenza OMRON incompleta" }
+                    }
+                }
             }
             saveProfile(profile.copy(baselineDone = true))
             db.setTransactionSuccessful()

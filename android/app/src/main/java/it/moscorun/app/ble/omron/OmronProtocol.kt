@@ -71,7 +71,9 @@ object OmronProtocol {
         checkReply(frame, 0x81)
         val address = (unsigned(frame[3]) shl 8) or unsigned(frame[4])
         require(address == block.address && unsigned(frame[5]) == block.size) { "Risposta OMRON non correlata" }
-        // Fail closed on abbreviated payloads; do not fabricate an empty memory block.
+        // Legacy devices represent an erased block by a header-only successful read.
+        // A partial nonempty payload is never accepted as an erased block.
+        if (frame.size == 8) return ByteArray(block.size) { 0xff.toByte() }
         require(frame.size == block.size + 8) { "Dati OMRON incompleti" }
         return frame.copyOfRange(6, 6 + block.size)
     }

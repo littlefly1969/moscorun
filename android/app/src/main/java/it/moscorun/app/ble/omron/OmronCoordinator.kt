@@ -224,27 +224,6 @@ internal class OmronCoordinator(context: Context) {
         OmronLocalStore(context).use { store ->
             val p = store.profile(s.scope) ?: return@use SyncReport("OMRON non associato.")
             if (p.revoked || p.confirmedAt == null) return@use SyncReport("Assegnazione OMRON non attiva.")
-            val networkAllowed = !prefs.unmeteredOnly ||
-                context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == false
-            var canUpload = false
-            if (networkAllowed) {
-                when (val remote = s.api.omronProfiles()) {
-                    is ReadResult.Ok -> {
-                        if (remote.value.none { it.id == p.assignment && it.cuffKey == p.cuffKey &&
-                                it.slot == p.userSlot && it.exclusive == p.exclusive && !it.revoked }) {
-                            store.saveProfile(p.copy(automatic = false, revoked = true))
-                            return@use SyncReport("Assegnazione revocata o non riconosciuta dal server.")
-                        }
-                        canUpload = true
-                    }
-                    is ReadResult.Failed -> {
-                        if (remote.unauthorized || remote.kind == it.moscorun.app.server.Failure.NOT_FOUND) {
-                            return@use SyncReport(remote.message)
-                        }
-                    }
-                }
-            }
-
             var message = ""
             if (read && (!background || p.automatic)) {
                 if (!hasPermissions(context)) message = "Permessi Bluetooth mancanti."
@@ -263,6 +242,27 @@ internal class OmronCoordinator(context: Context) {
                         throw e
                     } catch (_: Exception) {
                         message = "Lettura OMRON non completata. Verificare Bluetooth, alimentazione e associazione. "
+                    }
+                }
+            }
+
+            val networkAllowed = !prefs.unmeteredOnly ||
+                context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == false
+            var canUpload = false
+            if (networkAllowed) {
+                when (val remote = s.api.omronProfiles()) {
+                    is ReadResult.Ok -> {
+                        if (remote.value.none { it.id == p.assignment && it.cuffKey == p.cuffKey &&
+                                it.slot == p.userSlot && it.exclusive == p.exclusive && !it.revoked }) {
+                            store.saveProfile(p.copy(automatic = false, revoked = true))
+                            return@use SyncReport("Assegnazione revocata o non riconosciuta dal server.")
+                        }
+                        canUpload = true
+                    }
+                    is ReadResult.Failed -> {
+                        if (remote.unauthorized || remote.kind == it.moscorun.app.server.Failure.NOT_FOUND) {
+                            return@use SyncReport(remote.message)
+                        }
                     }
                 }
             }

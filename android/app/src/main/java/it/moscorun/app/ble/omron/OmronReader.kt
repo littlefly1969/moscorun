@@ -29,6 +29,10 @@ class OmronReader(private val context: Context) {
         }
         check(entered) { "Attivare la modalità -P- del misuratore" }
         OmronProtocol.checkUnlockReply(link.unlock(OmronProtocol.programKey(key)), 0x80)
+        // Complete the pairing session without touching measurement or settings memory.
+        OmronProtocol.receive.drop(1).forEach { link.subscribe(it) }
+        OmronProtocol.checkReply(link.frame(OmronProtocol.begin()), 0x80)
+        OmronProtocol.checkReply(link.frame(OmronProtocol.end()), 0x8f)
     }
 
     suspend fun read(device: BluetoothDevice, userSlot: Int, key: ByteArray): List<NativeRecord> = session(device) { link ->

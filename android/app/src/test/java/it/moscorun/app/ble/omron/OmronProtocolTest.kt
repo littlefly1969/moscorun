@@ -14,6 +14,15 @@ class OmronProtocolTest {
         assertThrows(IllegalArgumentException::class.java) { OmronProtocol.read(2, first) }
     }
 
+    @Test fun `only complete header-only empty replies stand for erased memory`() {
+        val block = Hem7322Memory.readPlan(1).first()
+        val frame = byteArrayOf(8, 0x81.toByte(), 0, 2, 0xac.toByte(), 56, 0, 0x1f)
+        assertArrayEquals(ByteArray(56) { 0xff.toByte() }, OmronProtocol.readReply(frame, block))
+        val partial = byteArrayOf(9, 0x81.toByte(), 0, 2, 0xac.toByte(), 56, 5, 0, 0)
+        partial[8] = partial.fold(0) { a, byte -> a xor (byte.toInt() and 255) }.toByte()
+        assertThrows(IllegalArgumentException::class.java) { OmronProtocol.readReply(partial, block) }
+    }
+
     @Test fun `fragments out of order are assembled and validated`() {
         val block = Hem7322Memory.readPlan(1).first()
         val frame = ByteArray(64).apply {
