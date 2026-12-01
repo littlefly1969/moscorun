@@ -44,7 +44,8 @@ class ScaleWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         private const val TAG = "moscorun-scale-sync"
 
         internal fun forget(context: Context) {
-            WorkManager.getInstance(context).cancelAllWorkByTag(TAG)
+            // Even if scheduling is unavailable, explicit disconnect must erase local readings.
+            runCatching { WorkManager.getInstance(context).cancelAllWorkByTag(TAG) }
             ScaleQueue(context).use { it.clearAll() }
             context.getSharedPreferences("moscorun-scale-selection", Context.MODE_PRIVATE).edit().clear().commit()
         }
