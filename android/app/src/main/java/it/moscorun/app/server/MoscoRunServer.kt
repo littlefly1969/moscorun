@@ -25,6 +25,9 @@ interface ServerApi : SyncServer, ScienceServer {
     fun identity(): ReadResult<DeviceIdentity>
 }
 
+data class RemoteWeighing(val id: String, val measuredAt: String, val weightKg: Double,
+    val impedanceOhm: Int?, val attribution: String)
+
 /** Minimal HTTPS client for a self-hosted MoscoRun server, authenticated with a device token. */
 class MoscoRunServer(baseUrl: String, private val token: String,
     private val connectTimeoutMs: Int = 15_000, private val readTimeoutMs: Int = 60_000) : ServerApi {
@@ -160,6 +163,15 @@ class MoscoRunServer(baseUrl: String, private val token: String,
     fun route(workoutId: String, maxPoints: Int = 5000): ReadResult<RemoteRoute> {
         require(ServerReadParser.validId(workoutId)) { "Identificativo non valido." }
         return get("/api/v1/workouts/$workoutId/route?maxPoints=$maxPoints", ServerReadParser::route)
+    }
+
+    /** Read the server's 90-day weighing list, not just this phone's local receipts. */
+    fun weighings(): ReadResult<List<RemoteWeighing>> = get("/api/v1/weighings") { body ->
+        JsonParser.parseString(body).asJsonObject.getAsJsonArray("items").map { item ->
+            val w = item.asJsonObject
+            RemoteWeighing(w.get("id").asString, w.get("measuredAt").asString, w.get("weightKg").asDouble,
+                w.get("impedanceOhm")?.takeUnless { it.isJsonNull }?.asInt, w.get("attribution").asString)
+        }
     }
 
     override fun identity(): ReadResult<DeviceIdentity> = get("/api/v1/device", ServerReadParser::identity)
