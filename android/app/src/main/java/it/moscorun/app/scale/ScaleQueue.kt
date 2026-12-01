@@ -38,15 +38,21 @@ internal class ScaleQueue(context: Context) : SQLiteOpenHelper(context.applicati
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
 
-    fun add(scope: String, reading: ScaleReading, at: Instant): ScaleEvent {
-        val event = ScaleEvent("xiaomi-ble:" + UUID.randomUUID(), at.toString(), reading, "pending")
-        writableDatabase.insertOrThrow("scale_events", null, ContentValues().apply {
+    fun add(scope: String, reading: ScaleReading, at: Instant, eventId: String? = null): ScaleEvent {
+        val event = ScaleEvent(eventId ?: ("xiaomi-ble:" + UUID.randomUUID()), at.toString(), reading, "pending")
+        writableDatabase.insertWithOnConflict("scale_events", null, ContentValues().apply {
             put("scope", scope); put("id", event.id); put("measured_at", event.measuredAt)
             put("kg", reading.weightKg)
             reading.impedanceOhm?.let { put("ohm", it) } ?: putNull("ohm")
             put("state", event.state)
-        })
-        return event
+        }, SQLiteDatabase.CONFLICT_IGNORE)
+        // Replay preserves the original timestamp and payload, including after a worker crash.
+        return readableDatabase.query("scale_events", arrayOf("id","measured_at","kg","ohm","state"),
+            "scope=? AND id=?", arrayOf(scope,event.id), null, null, null).use { cursor ->
+            check(cursor.moveToFirst()) { "Pesata non salvata" }
+            ScaleEvent(cursor.getString(0), cursor.getString(1),
+                ScaleReading(cursor.getDouble(2), if (cursor.isNull(3)) null else cursor.getInt(3)), cursor.getString(4))
+        }
     }
 
     fun list(scope: String, pending: Boolean = false): List<ScaleEvent> {
