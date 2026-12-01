@@ -22,6 +22,7 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import java.time.Instant
+import java.time.ZoneId
 import java.util.Locale
 
 /** Explicit foreground measurement session. One user confirmation creates one durable event. */
@@ -37,12 +38,20 @@ class ScaleActivity : ComponentActivity() {
     private var selected: String? = null
     private var reading: ScaleReading? = null
     private var measuredAt: Instant? = null
+    private var eventId: String? = null
     private var scanning = false
     private val seen = mutableSetOf<String>()
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (allowed()) startScan() else status.text = "Permessi Bluetooth non concessi."
     }
-    private val timeout = Runnable { stopScan(); status.text = "Ricerca terminata. Ripeti se necessario; salva solo la tua pesata." }
+    private val timeout = Runnable {
+        stopScan()
+        val value = reading
+        if (value != null) {
+            status.text = String.format(Locale.ITALY, "%.2f kg · impedenza non ricevuta. Puoi salvare solo il peso o riprovare.", value.weightKg)
+            save.isEnabled = true
+        } else status.text = "Nessuna pesata stabile ricevuta. Ripeti la ricerca."
+    }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -100,7 +109,7 @@ class ScaleActivity : ComponentActivity() {
         } catch (_: RuntimeException) { stopScan(); status.text = "Impossibile avviare la scansione Bluetooth." }
     }
 
-    private fun clearReading() { reading = null; measuredAt = null; save.isEnabled = false }
+    private fun clearReading() { reading = null; measuredAt = null; eventId = null; save.isEnabled = false }
 
     @SuppressLint("MissingPermission")
     private fun stopScan() {
@@ -142,10 +151,12 @@ class ScaleActivity : ComponentActivity() {
         // Do not replace a complete impedance reading with a subsequent weight-only announcement.
         if (reading?.impedanceOhm != null) return
         reading = next
-        measuredAt = Instant.now()
+        val received = Instant.now()
+        measuredAt = received
+        eventId = XiaomiScaleDecoder.eventId(data, address, received, ZoneId.systemDefault())
         status.text = String.format(Locale.ITALY, "%.2f kg · %s", next.weightKg,
             next.impedanceOhm?.let { "$it Ω" } ?: "impedenza in attesa/non disponibile")
-        save.isEnabled = true
+        save.isEnabled = next.impedanceOhm != null
         if (next.impedanceOhm != null) stopScan()
     }
 
@@ -157,12 +168,16 @@ class ScaleActivity : ComponentActivity() {
             stopScan(); clearReading(); status.text = "Configurazione cambiata: riapri la schermata."; return
         }
         stopScan()
-        try {
-            ScaleQueue(this).use { it.add(t.scope, value, at) }
+        val stored = try {
+            ScaleQueue(this).use { it.add(t.scope, value, at, eventId) }
         } catch (_: RuntimeException) { status.text = "Salvataggio locale fallito. Riprova."; return }
         clearReading()
         ScaleWorker.schedule(this, t.scope)
-        status.text = "Pesata salvata sul telefono; invio in coda."
+        status.text = when (stored.state) {
+            "synced" -> "Pesata già sincronizzata: nessun duplicato creato."
+            "rejected" -> "Pesata già registrata localmente, ma rifiutata dal server."
+            else -> "Pesata salvata sul telefono; invio in coda."
+        }
         refreshHistory()
     }
 
