@@ -41,11 +41,19 @@ class ScaleWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     }
 
     companion object {
+        private const val TAG = "moscorun-scale-sync"
+
+        internal fun forget(context: Context) {
+            WorkManager.getInstance(context).cancelAllWorkByTag(TAG)
+            ScaleQueue(context).use { it.clearAll() }
+            context.getSharedPreferences("moscorun-scale-selection", Context.MODE_PRIVATE).edit().clear().commit()
+        }
+
         /** Register before capture, closing the crash window between durable insert and one-time enqueue. */
         internal fun ensureRecovery(context: Context, scope: String): androidx.work.Operation {
             val network = if (AppGraph.of(context).prefs.unmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
             val request = PeriodicWorkRequestBuilder<ScaleWorker>(1, TimeUnit.HOURS)
-                .setInputData(workDataOf("scope" to scope))
+                .setInputData(workDataOf("scope" to scope)).addTag(TAG)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(network).build())
                 .build()
             return WorkManager.getInstance(context).enqueueUniquePeriodicWork("scale-recovery-$scope", ExistingPeriodicWorkPolicy.UPDATE, request)
