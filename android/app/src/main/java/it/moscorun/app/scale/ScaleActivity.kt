@@ -21,6 +21,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.work.await
 import it.moscorun.app.server.MoscoRunServer
 import it.moscorun.app.server.ReadResult
 import kotlinx.coroutines.MainScope
@@ -191,7 +192,7 @@ class ScaleActivity : ComponentActivity() {
             try {
                 val stored = withContext(Dispatchers.IO) {
                     // Register persistent recovery before the database transaction.
-                    ScaleWorker.ensureRecovery(applicationContext, t.scope).result.get()
+                    ScaleWorker.ensureRecovery(applicationContext, t.scope).await()
                     check(ScaleTarget.current(applicationContext)?.scope == t.scope)
                     ScaleQueue(applicationContext).use { it.add(t.scope, value, at, stableId) }
                 }
