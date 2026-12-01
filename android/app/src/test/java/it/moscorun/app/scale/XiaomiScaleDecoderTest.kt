@@ -20,7 +20,7 @@ class XiaomiScaleDecoderTest {
         assertEquals(ScaleReading(75.0,null), XiaomiScaleDecoder.decode(packet(flags=0x20)))
     }
     @Test fun rejectsInvalidOrUnstable() {
-        listOf(ByteArray(12),packet(flags=2),packet(flags=0xa2),packet(flags=0x62),packet(unit=9),packet(weight=10),
+        listOf(ByteArray(12),packet(flags=2),packet(flags=0xa2),packet(unit=9),packet(weight=10),
             packet(ohm=0),packet(ohm=3000)).forEach { assertNull(XiaomiScaleDecoder.decode(it)) }
     }
     // Public XMTZC05HM advertisement from hassio-addons issue #14, UUID prefix 1b18 omitted.
@@ -41,6 +41,11 @@ class XiaomiScaleDecoderTest {
         assertNotEquals(key, XiaomiScaleDecoder.eventId(next, "AA", at, ZoneOffset.UTC))
         assertNull(XiaomiScaleDecoder.eventId(frame, "AA", at.plusSeconds(601), ZoneOffset.UTC))
         assertNull(XiaomiScaleDecoder.eventId(packet(), "AA", at, ZoneOffset.UTC))
+    }
+    @Test fun ambiguousClockFlagDoesNotDiscardValidWeight() {
+        val frame = observed().apply { this[1] = 0x66 }
+        assertEquals(ScaleReading(70.85,489), XiaomiScaleDecoder.decode(frame))
+        assertNull(XiaomiScaleDecoder.eventId(frame, "AA", Instant.parse("2020-09-06T13:38:05Z"), ZoneOffset.UTC))
     }
     @Test fun pounds() {
         val value = requireNotNull(XiaomiScaleDecoder.decode(packet(unit=3,weight=16500)))
