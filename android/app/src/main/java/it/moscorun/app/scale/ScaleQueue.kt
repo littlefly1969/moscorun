@@ -16,7 +16,7 @@ internal fun scaleScope(url: String, token: String): String =
     MessageDigest.getInstance("SHA-256").digest("$url\n$token".toByteArray())
         .joinToString("") { "%02x".format(it) }
 
-internal data class ScaleTarget(val scope: String, val url: String, val token: String) {
+internal class ScaleTarget(val scope: String, val url: String, val token: String) {
     companion object {
         fun current(context: Context): ScaleTarget? {
             val graph = AppGraph.of(context)
