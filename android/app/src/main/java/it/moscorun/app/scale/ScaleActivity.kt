@@ -88,6 +88,7 @@ class ScaleActivity : ComponentActivity() {
         save = button("Conferma e sincronizza la mia pesata") { persist() }.apply { isEnabled = false }
         button("Riprova sincronizzazione") { target?.let { ScaleWorker.schedule(this, it.scope) }; refreshHistory() }
         button("Aggiorna storico locale") { refreshHistory() }
+        button("Analisi ultima pesata locale") { openComposition() }.isEnabled = target != null
         history = text("")
         button("Carica storico dal server (90 giorni)") { refreshRemoteHistory() }.isEnabled = target != null
         remoteHistory = text("Storico server non ancora caricato.")
@@ -222,6 +223,14 @@ class ScaleActivity : ComponentActivity() {
                     e.reading.impedanceOhm?.let { "$it Ω" } ?: "impedenza assente", state)
             }
         }
+    }
+
+    private fun openComposition() {
+        val t = target ?: return
+        if (ScaleTarget.current(this)?.scope != t.scope) return
+        val latest = ScaleQueue(this).use { it.list(t.scope).firstOrNull { event -> event.state != "rejected" } }
+        if (latest == null) status.text = "Nessuna pesata locale confermata disponibile per l'analisi."
+        else showScaleComposition(this, latest)
     }
 
     private fun refreshRemoteHistory() {
