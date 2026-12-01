@@ -177,9 +177,11 @@ class OmronActivity : ComponentActivity() {
 
     private fun configure(candidate: OmronCoordinator.Candidate) {
         val fields = column()
+        val firstId = android.view.View.generateViewId()
+        val secondId = android.view.View.generateViewId()
         val users = RadioGroup(this).apply {
-            addView(RadioButton(context).apply { id = 1; text = "Profilo 1" })
-            addView(RadioButton(context).apply { id = 2; text = "Profilo 2" })
+            addView(RadioButton(context).apply { id = firstId; text = "Profilo 1" })
+            addView(RadioButton(context).apply { id = secondId; text = "Profilo 2" })
         }
         fields.addView(users)
         val exclusive = CheckBox(this).apply { text = "Questo profilo sarà utilizzato esclusivamente da me" }
@@ -193,7 +195,7 @@ class OmronActivity : ComponentActivity() {
             .setPositiveButton("Salva", null).setNegativeButton("Annulla", null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (!verified.isChecked || users.checkedRadioButtonId !in 1..2) {
+                if (!verified.isChecked || users.checkedRadioButtonId !in setOf(firstId, secondId)) {
                     verified.error = "Confermare modello, profilo e orologio."
                     return@setOnClickListener
                 }
@@ -202,7 +204,7 @@ class OmronActivity : ComponentActivity() {
                     zone.error = "Fuso non valido"
                     return@setOnClickListener
                 }
-                val slot = users.checkedRadioButtonId
+                val slot = if (users.checkedRadioButtonId == firstId) 1 else 2
                 val isExclusive = exclusive.isChecked
                 dialog.dismiss()
                 perform {
