@@ -67,6 +67,8 @@ internal class ScaleQueue(context: Context) : SQLiteOpenHelper(context.applicati
         }
     }
 
+    fun clearAll() { writableDatabase.delete("scale_events", null, null) }
+
     fun mark(scope: String, id: String, state: String) {
         writableDatabase.update("scale_events", ContentValues().apply { put("state", state) }, "scope=? AND id=?", arrayOf(scope,id))
     }
