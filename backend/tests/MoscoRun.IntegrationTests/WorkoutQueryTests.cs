@@ -164,7 +164,7 @@ public sealed class WorkoutQueryTests(ApiFactory factory)
         (await phone.GetFromJsonAsync<WorkoutList>("/api/v1/workouts", Json.Options, Ct))!.Items.Should().ContainSingle();
         (await phone.GetAsync($"/api/v1/workouts/{workout.Id}/route", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await scale.GetAsync("/api/v1/workouts", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await phone.GetAsync("/api/v1/weighings", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized, "il telefono legge solo gli allenamenti");
+        (await phone.GetAsync("/api/v1/weighings", Ct)).StatusCode.Should().Be(HttpStatusCode.OK, "il telefono può leggere anche le pesate del proprietario");
         anonymous.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         (await anonymous.GetAsync("/api/v1/workouts", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
