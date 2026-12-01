@@ -61,6 +61,7 @@ class AppGraph private constructor(private val context: Context) {
         legacy.clear()
         prefs.forgetServer()
         settings.forget()
+        it.moscorun.app.scale.ScaleWorker.forget(context)
     }
 
     companion object {

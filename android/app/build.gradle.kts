@@ -80,6 +80,11 @@ android {
         unitTests.isReturnDefaultValues = true
         // Robolectric needs the merged manifest and resources to run the SQLite and WorkManager tests.
         unitTests.isIncludeAndroidResources = true
+        // Use the canonical Maven Central endpoint for Robolectric's separate runtime SDK resolver.
+        unitTests.all { test ->
+            test.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+            test.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        }
     }
 }
 val requireStableSigning by tasks.registering {

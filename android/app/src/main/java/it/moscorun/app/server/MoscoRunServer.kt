@@ -25,6 +25,9 @@ interface ServerApi : SyncServer, ScienceServer {
     fun identity(): ReadResult<DeviceIdentity>
 }
 
+data class RemoteWeighing(val id: String, val measuredAt: String, val weightKg: Double,
+    val impedanceOhm: Int?, val attribution: String)
+
 /** Minimal HTTPS client for a self-hosted MoscoRun server, authenticated with a device token. */
 class MoscoRunServer(baseUrl: String, private val token: String,
     private val connectTimeoutMs: Int = 15_000, private val readTimeoutMs: Int = 60_000) : ServerApi {
@@ -70,6 +73,12 @@ class MoscoRunServer(baseUrl: String, private val token: String,
         is PostAnswer.Failed -> ScienceOutcome.RETRY
     }
 
+    /** Existing weighing endpoint accepts authenticated device tokens, including PhoneBridge. */
+    fun uploadWeighing(json: String): Int = when (val answer = post("/api/v1/ingest/weighings", json, gzip = false)) {
+        is PostAnswer.Response -> answer.code
+        is PostAnswer.Failed -> 0
+    }
+
     private sealed interface PostAnswer {
         data class Response(val code: Int, val body: String?) : PostAnswer
 
@@ -77,7 +86,7 @@ class MoscoRunServer(baseUrl: String, private val token: String,
     }
 
     /** POST of a gzip-compressed JSON body; the answer is read whatever its status. */
-    private fun post(path: String, json: String): PostAnswer {
+    private fun post(path: String, json: String, gzip: Boolean = true): PostAnswer {
         val connection = URI(base + path).toURL().openConnection() as HttpURLConnection
         return try {
             connection.requestMethod = "POST"
@@ -87,10 +96,11 @@ class MoscoRunServer(baseUrl: String, private val token: String,
             connection.instanceFollowRedirects = false
             connection.setRequestProperty("Authorization", "Bearer $token")
             connection.setRequestProperty("Content-Type", "application/json")
-            connection.setRequestProperty("Content-Encoding", "gzip")
+            if (gzip) connection.setRequestProperty("Content-Encoding", "gzip")
             connection.setRequestProperty("Accept", "application/json")
             connection.setChunkedStreamingMode(0)
-            GZIPOutputStream(connection.outputStream).use { it.write(json.toByteArray()) }
+            if (gzip) GZIPOutputStream(connection.outputStream).use { it.write(json.toByteArray()) }
+            else connection.outputStream.use { it.write(json.toByteArray()) }
             val code = connection.responseCode
             val body = (if (code < 400) connection.inputStream else connection.errorStream)?.use { it.readBytes().decodeToString() }
             PostAnswer.Response(code, body)
@@ -153,6 +163,15 @@ class MoscoRunServer(baseUrl: String, private val token: String,
     fun route(workoutId: String, maxPoints: Int = 5000): ReadResult<RemoteRoute> {
         require(ServerReadParser.validId(workoutId)) { "Identificativo non valido." }
         return get("/api/v1/workouts/$workoutId/route?maxPoints=$maxPoints", ServerReadParser::route)
+    }
+
+    /** Read the server's 90-day weighing list, not just this phone's local receipts. */
+    fun weighings(): ReadResult<List<RemoteWeighing>> = get("/api/v1/weighings") { body ->
+        JsonParser.parseString(body).asJsonObject.getAsJsonArray("items").map { item ->
+            val w = item.asJsonObject
+            RemoteWeighing(w.get("id").asString, w.get("measuredAt").asString, w.get("weightKg").asDouble,
+                w.get("impedanceOhm")?.takeUnless { it.isJsonNull }?.asInt, w.get("attribution").asString)
+        }
     }
 
     override fun identity(): ReadResult<DeviceIdentity> = get("/api/v1/device", ServerReadParser::identity)

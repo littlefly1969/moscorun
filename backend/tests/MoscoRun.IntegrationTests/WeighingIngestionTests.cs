@@ -41,6 +41,23 @@ public sealed class WeighingIngestionTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Phone_bridge_can_ingest_a_scale_reading_and_replay_it()
+    {
+        var (user, _) = await factory.CreateUserClientAsync();
+        var (phone, device) = await factory.CreateDeviceClientAsync(user, "Android",
+            MoscoRun.Domain.Devices.DeviceKind.PhoneBridge);
+        var payload = Payload("xiaomi-ble:phone-1");
+        var first = await phone.PostAsJsonAsync("/api/v1/ingest/weighings", payload, Ct);
+        first.StatusCode.Should().Be(HttpStatusCode.Created);
+        var stored = await first.Content.ReadFromJsonAsync<WeighingDto>(Json.Options, Ct);
+        stored!.DeviceId.Should().Be(device.Device.Id);
+        var replay = await phone.PostAsJsonAsync("/api/v1/ingest/weighings", payload, Ct);
+        replay.StatusCode.Should().Be(HttpStatusCode.OK);
+        var repeated = await replay.Content.ReadFromJsonAsync<WeighingDto>(Json.Options, Ct);
+        repeated!.Id.Should().Be(stored.Id);
+    }
+
+    [Fact]
     public async Task Same_event_with_different_values_is_a_conflict()
     {
         var (user, _) = await factory.CreateUserClientAsync();
@@ -129,6 +146,6 @@ public sealed class WeighingIngestionTests(ApiFactory factory)
     {
         var (user, _) = await factory.CreateUserClientAsync();
         var (agent, _) = await factory.CreateDeviceClientAsync(user);
-        (await agent.GetAsync("/api/v1/weighings", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await agent.GetAsync("/api/v1/weighings", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

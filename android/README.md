@@ -30,6 +30,10 @@ dalla scheda **Dati scientifici** delle Impostazioni; senza permessi la sincroni
 L'app d'origine di ogni valore (per esempio Samsung Health) resta registrata sul server. Specifica:
 [docs/scientific-ingestion.md](../docs/scientific-ingestion.md).
 
+### Bilancia Bluetooth (Android 12+, da validare sul dispositivo)
+
+Da Impostazioni → Bilancia Bluetooth → Xiaomi · Pesate e impedenza, avviare la scansione, selezionare la bilancia, attendere l'impedenza e confermare la propria pesata. La coda locale conserva peso e impedenza (se presente) e il worker invia all'API pesate con il token PhoneBridge già configurato. La scansione richiede Android 12 o successivo; non funziona con app chiusa. Il salvataggio esplicito autorizza l'invio della singola pesata e i suoi ritentativi. Lo storico remoto è separato dalla coda locale. Le misure simili recenti vengono segnalate senza cancellazione automatica. L'analisi locale facoltativa mostra BMI e, previo consenso esplicito, stime BIA sperimentali documentate; non le invia all'archivio scientifico. Scollega cancella lo storico e le associazioni locali della bilancia. Nessun Bluetooth richiesto sul server. Specifica: [bilancia Android](../docs/bilancia-android.md), [issue #3](https://github.com/littlefly1969/moscorun/issues/3).
+
 ### Configurazione una tantum
 
 Indirizzo HTTPS del server e token del telefono (cruscotto → Dispositivi → tipo "Telefono Android") si inseriscono una sola volta. Vengono verificati sul server *prima* di essere salvati. Il token è cifrato con AES-256-GCM e chiave nell'Android Keystore, non è mai mostrato per intero ed è escluso dai backup. Sopravvivono a chiusure, riavvii, aggiornamenti dell'APK e cambi di sorgente. Dalle Impostazioni: **Verifica connessione**, **Sostituisci token**, **Scollega** (con conferma). Se la chiave del Keystore non è più disponibile (per esempio dopo un ripristino del telefono) l'app chiede di reinserire il solo token, una volta.
