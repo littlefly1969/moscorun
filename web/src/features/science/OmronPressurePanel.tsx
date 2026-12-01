@@ -46,7 +46,12 @@ function PressureArchive({ workoutId }: { workoutId?: string | undefined }) {
       unwrap(
         api.GET("/api/v1/omron/readings", {
           params: {
-            query: { ...(workoutId ? { workoutId } : {}), from: "2000-01-01T00:00:00Z", limit: 100, ...pageParam },
+            query: {
+              ...(workoutId ? { workoutId } : {}),
+              from: "2000-01-01T00:00:00Z",
+              limit: 100,
+              ...pageParam,
+            },
           },
         }),
       ),
