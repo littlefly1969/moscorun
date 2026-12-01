@@ -17,7 +17,11 @@ const phases: Record<Phase, string> = {
 const date = (value: string) => new Date(value).toLocaleString("it-IT");
 const number = (value: number | null | undefined) =>
   value == null ? "—" : value.toLocaleString("it-IT", { maximumFractionDigits: 1 });
-type Cursor = { asOf: string; beforeTime: string; beforeId: string };
+interface Cursor {
+  asOf: string;
+  beforeTime: string;
+  beforeId: string;
+}
 
 export function OmronPressurePanel({ workoutId }: { workoutId?: string | undefined }) {
   const [opened, setOpened] = useState(false);
@@ -28,7 +32,13 @@ export function OmronPressurePanel({ workoutId }: { workoutId?: string | undefin
         Misure confermate, archivio personale e contesto temporale degli allenamenti. Collegare il misuratore
         dall'app Android.
       </p>
-      <button type="button" aria-expanded={opened} onClick={() => setOpened(!opened)}>
+      <button
+        type="button"
+        aria-expanded={opened}
+        onClick={() => {
+          setOpened(!opened);
+        }}
+      >
         {opened ? "Chiudi pressione OMRON" : "Apri pressione OMRON"}
       </button>
       {opened && <PressureArchive workoutId={workoutId} />}
@@ -100,7 +110,12 @@ function PressureArchive({ workoutId }: { workoutId?: string | undefined }) {
               {profile.exclusiveUse ? "Uso esclusivo dichiarato" : "Uso condiviso, conferma individuale"} ·{" "}
               {profile.revokedAt ? "Revocato" : "Attivo"}{" "}
               {!profile.revokedAt && (
-                <button type="button" onClick={() => setConfirmation({ id: profile.id, kind: "profile" })}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmation({ id: profile.id, kind: "profile" });
+                  }}
+                >
                   Revoca profilo {profile.userSlot}
                 </button>
               )}
@@ -115,7 +130,13 @@ function PressureArchive({ workoutId }: { workoutId?: string | undefined }) {
               ? "Revocare l'assegnazione? Le misure già confermate restano nell'archivio."
               : "Escludere definitivamente questa misura dalle analisi e dall'archivio attivo?"}
           </p>
-          <button type="button" disabled={mutation.isPending} onClick={() => mutation.mutate(confirmation)}>
+          <button
+            type="button"
+            disabled={mutation.isPending}
+            onClick={() => {
+              mutation.mutate(confirmation);
+            }}
+          >
             Conferma operazione
           </button>
           <button
@@ -170,7 +191,12 @@ function PressureArchive({ workoutId }: { workoutId?: string | undefined }) {
                     {row.irregularHeartbeat ? " · Battito irregolare" : ""}
                   </td>
                   <td>
-                    <button type="button" onClick={() => setConfirmation({ id: row.id, kind: "reading" })}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmation({ id: row.id, kind: "reading" });
+                      }}
+                    >
                       Escludi misura
                     </button>
                   </td>

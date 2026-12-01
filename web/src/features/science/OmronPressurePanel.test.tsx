@@ -109,10 +109,14 @@ describe("pressione OMRON", () => {
     await userEvent.click(screen.getByRole("button", { name: "Altre misure OMRON" }));
     expect(await screen.findByText("122/80")).toBeInTheDocument();
     const readings = screen.getByRole("region", { name: "Misure OMRON" });
-    await userEvent.click(within(readings).getAllByRole("button", { name: "Escludi misura" })[0]!);
+    await userEvent.click(
+      within(within(readings).getByRole("row", { name: /120\/80/ })).getByRole("button", { name: "Escludi misura" }),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
     expect(excluded).toBe(false);
-    await userEvent.click(within(readings).getAllByRole("button", { name: "Escludi misura" })[0]!);
+    await userEvent.click(
+      within(within(readings).getByRole("row", { name: /120\/80/ })).getByRole("button", { name: "Escludi misura" }),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Conferma operazione" }));
     expect(await screen.findByText("Nessuna misura confermata.")).toBeInTheDocument();
     expect(excluded).toBe(true);
