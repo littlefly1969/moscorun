@@ -6,6 +6,9 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.ExistingPeriodicWorkPolicy
+import java.util.concurrent.TimeUnit
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -16,8 +19,12 @@ import kotlinx.coroutines.withContext
 
 class ScaleWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val target = ScaleTarget.current(applicationContext) ?: return@withContext Result.success()
-        if (target.scope != inputData.getString("scope")) return@withContext Result.success()
+        val expected = inputData.getString("scope") ?: return@withContext Result.failure()
+        val target = ScaleTarget.current(applicationContext)
+        if (target == null || target.scope != expected) {
+            WorkManager.getInstance(applicationContext).cancelUniqueWork("scale-recovery-$expected")
+            return@withContext Result.success()
+        }
         val api = MoscoRunServer(target.url, target.token)
         ScaleQueue(applicationContext).use { queue ->
             for (event in queue.list(target.scope, pending = true)) {
@@ -34,6 +41,16 @@ class ScaleWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     }
 
     companion object {
+        /** Register before capture, closing the crash window between durable insert and one-time enqueue. */
+        internal fun ensureRecovery(context: Context, scope: String) {
+            val network = if (AppGraph.of(context).prefs.unmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
+            val request = PeriodicWorkRequestBuilder<ScaleWorker>(1, TimeUnit.HOURS)
+                .setInputData(workDataOf("scope" to scope))
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(network).build())
+                .build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork("scale-recovery-$scope", ExistingPeriodicWorkPolicy.UPDATE, request)
+        }
+
         internal fun schedule(context: Context, scope: String) {
             val network = if (AppGraph.of(context).prefs.unmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
             val request = OneTimeWorkRequestBuilder<ScaleWorker>()
