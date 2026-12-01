@@ -12,7 +12,7 @@ import java.security.MessageDigest
 /** Data comes from exactly one authorized profile, and is returned only after a complete read. */
 @RequiresApi(31)
 class OmronReader(private val context: Context) {
-    data class NativeRecord(val decoded: Hem7322Record, val fingerprint: String, val nativeBytes: ByteArray)
+    data class NativeRecord(val memorySlot: Int, val decoded: Hem7322Record, val fingerprint: String, val nativeBytes: ByteArray)
 
     /** Key provisioning must be called only after explicit physical confirmation by the user. */
     suspend fun pair(device: BluetoothDevice, key: ByteArray) = session(device) { link ->
@@ -45,8 +45,8 @@ class OmronReader(private val context: Context) {
                 val raw = data.copyOfRange(offset, offset + Hem7322Memory.RECORD_SIZE)
                 val decoded = Hem7322Memory.decode(userSlot, slot, raw)
                 if (decoded != Hem7322Record.Empty) {
-                    val fingerprint = MessageDigest.getInstance("SHA-256").digest(raw).joinToString("") { "%02x".format(it) }
-                    records += NativeRecord(decoded, fingerprint, raw)
+                    val fingerprint = MessageDigest.getInstance("SHA-256").digest(byteArrayOf(slot.toByte()) + raw).joinToString("") { "%02x".format(it) }
+                    records += NativeRecord(slot, decoded, fingerprint, raw)
                 }
             }
         }

@@ -1,6 +1,8 @@
 package it.moscorun.app.server
 
 import com.google.gson.JsonParser
+import com.google.gson.JsonObject
+import it.moscorun.app.ble.omron.OmronWire
 import it.moscorun.app.science.ScienceOutcome
 import it.moscorun.app.science.ScienceServer
 import it.moscorun.app.science.ScienceUploadResult
@@ -69,6 +71,43 @@ class MoscoRunServer(baseUrl: String, private val token: String,
         }
         is PostAnswer.Failed -> ScienceOutcome.RETRY
     }
+
+    fun bindOmron(assignment: String, cuffKey: String, slot: Int, exclusive: Boolean): ReadResult<OmronWire.Profile> =
+        omronPost("/api/v1/omron/profiles", OmronWire.binding(assignment, cuffKey, slot, exclusive), OmronWire::profile)
+
+    fun omronProfiles(): ReadResult<List<OmronWire.Profile>> =
+        get("/api/v1/omron/profiles", OmronWire::profiles)
+
+    fun uploadOmron(assignment: String, slot: Int, nativeHex: String, time: String, manual: Boolean): ReadResult<String> =
+        omronPost("/api/v1/omron/readings", OmronWire.reading(assignment, slot, nativeHex, time, manual)) {
+            JsonParser.parseString(it).asJsonObject.get("id").asString.also { id -> require(ServerReadParser.validId(id)) }
+        }
+
+    fun revokeOmron(assignment: String): ReadResult<Unit> {
+        require(ServerReadParser.validId(assignment))
+        return omronPost("/api/v1/omron/profiles/$assignment/revoke", JsonObject().toString()) { Unit }
+    }
+
+    fun omronReadings(workoutId: String? = null): ReadResult<List<OmronWire.RemoteReading>> {
+        require(workoutId == null || ServerReadParser.validId(workoutId))
+        val query = if (workoutId == null) "" else "?workoutId=$workoutId"
+        return get("/api/v1/omron/readings$query", OmronWire::readings)
+    }
+
+    private fun <T> omronPost(path: String, json: String, parse: (String) -> T): ReadResult<T> =
+        when (val answer = post(path, json)) {
+            is PostAnswer.Failed -> ReadResult.Failed("Server non raggiungibile.", Failure.OFFLINE)
+            is PostAnswer.Response -> when (answer.code) {
+                200, 201, 204 -> try { ReadResult.Ok(parse(answer.body.orEmpty())) }
+                    catch (_: RuntimeException) { ReadResult.Failed("Risposta OMRON non riconosciuta.") }
+                401 -> ReadResult.Failed(UNAUTHORIZED_MESSAGE, Failure.UNAUTHORIZED)
+                403 -> ReadResult.Failed("Acquisizione OMRON non autorizzata.", Failure.FORBIDDEN)
+                404 -> ReadResult.Failed("Funzione o assegnazione OMRON non disponibile.", Failure.NOT_FOUND)
+                429 -> ReadResult.Failed("Server temporaneamente non disponibile.", Failure.UNAVAILABLE)
+                in 500..599 -> ReadResult.Failed("Server temporaneamente non disponibile.", Failure.UNAVAILABLE)
+                else -> ReadResult.Failed("Assegnazione o misura OMRON rifiutata (HTTP ${answer.code}).")
+            }
+        }
 
     private sealed interface PostAnswer {
         data class Response(val code: Int, val body: String?) : PostAnswer
