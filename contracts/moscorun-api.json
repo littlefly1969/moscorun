@@ -2094,6 +2094,317 @@
         }
       }
     },
+    "/api/v1/omron/profiles": {
+      "post": {
+        "tags": [
+          "Pressione arteriosa OMRON"
+        ],
+        "operationId": "BindOmronProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OmronProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OmronProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Pressione arteriosa OMRON"
+        ],
+        "operationId": "ListOmronProfiles",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OmronProfileDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/omron/profiles/{id}/revoke": {
+      "post": {
+        "tags": [
+          "Pressione arteriosa OMRON"
+        ],
+        "operationId": "RevokeOmronProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/omron/readings": {
+      "post": {
+        "tags": [
+          "Pressione arteriosa OMRON"
+        ],
+        "operationId": "IngestOmronReading",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OmronReadingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OmronReadingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Pressione arteriosa OMRON"
+        ],
+        "operationId": "ListOmronReadings",
+        "parameters": [
+          {
+            "name": "asOf",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "workoutId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "beforeTime",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "beforeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OmronReadingPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/omron/analysis": {
+      "get": {
+        "tags": [
+          "Pressione arteriosa OMRON"
+        ],
+        "operationId": "GetOmronAnalysis",
+        "parameters": [
+          {
+            "name": "asOf",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "workoutId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BloodPressureReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/omron/readings/{id}/exclude": {
+      "post": {
+        "tags": [
+          "Pressione arteriosa OMRON"
+        ],
+        "operationId": "ExcludeOmronReading",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/v1/science/inventory": {
       "get": {
         "tags": [
@@ -2812,6 +3123,262 @@
               "number"
             ],
             "format": "double"
+          }
+        }
+      },
+      "BloodPressureContext": {
+        "required": [
+          "phase",
+          "candidates"
+        ],
+        "type": "object",
+        "properties": {
+          "phase": {
+            "$ref": "#/components/schemas/BloodPressurePhase"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BloodPressureWorkoutMatch"
+            }
+          }
+        }
+      },
+      "BloodPressureGroupStatistics": {
+        "required": [
+          "phase",
+          "count",
+          "movementExcluded",
+          "irregularHeartbeatFlags",
+          "meanSystolic",
+          "meanDiastolic",
+          "meanPulse",
+          "systolicSampleDeviation",
+          "diastolicSampleDeviation",
+          "minSystolic",
+          "maxSystolic",
+          "minDiastolic",
+          "maxDiastolic"
+        ],
+        "type": "object",
+        "properties": {
+          "phase": {
+            "$ref": "#/components/schemas/BloodPressurePhase"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "movementExcluded": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "irregularHeartbeatFlags": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "meanSystolic": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "meanDiastolic": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "meanPulse": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "systolicSampleDeviation": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "diastolicSampleDeviation": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "minSystolic": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxSystolic": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "minDiastolic": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxDiastolic": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "BloodPressurePhase": {
+        "enum": [
+          "General",
+          "Before",
+          "During",
+          "ImmediateRecovery",
+          "EarlyRecovery",
+          "IntermediateRecovery",
+          "LateRecovery",
+          "Ambiguous"
+        ],
+        "description": "Temporal context only: this does not establish a causal or clinical relationship."
+      },
+      "BloodPressureRecoveryPair": {
+        "required": [
+          "workoutId",
+          "beforeId",
+          "afterId",
+          "phase",
+          "minutesBefore",
+          "minutesAfter",
+          "deltaSystolic",
+          "deltaDiastolic",
+          "deltaPulse"
+        ],
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "beforeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "afterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/BloodPressurePhase"
+          },
+          "minutesBefore": {
+            "type": "number",
+            "format": "double"
+          },
+          "minutesAfter": {
+            "type": "number",
+            "format": "double"
+          },
+          "deltaSystolic": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deltaDiastolic": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deltaPulse": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "BloodPressureReport": {
+        "required": [
+          "asOf",
+          "from",
+          "to",
+          "readings",
+          "ambiguous",
+          "movementExcluded",
+          "groups",
+          "recoveryPairs",
+          "protocol"
+        ],
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ambiguous": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "movementExcluded": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BloodPressureGroupStatistics"
+            }
+          },
+          "recoveryPairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BloodPressureRecoveryPair"
+            }
+          },
+          "protocol": {
+            "type": "string"
+          }
+        }
+      },
+      "BloodPressureWorkoutMatch": {
+        "required": [
+          "workoutId",
+          "phase",
+          "offset"
+        ],
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/BloodPressurePhase"
+          },
+          "offset": {
+            "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": "string"
           }
         }
       },
@@ -4796,6 +5363,211 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "OmronProfileDto": {
+        "required": [
+          "id",
+          "deviceId",
+          "cuffKey",
+          "userSlot",
+          "confirmedAt",
+          "exclusiveUse",
+          "revokedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cuffKey": {
+            "type": "string"
+          },
+          "userSlot": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "confirmedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "exclusiveUse": {
+            "type": "boolean"
+          },
+          "revokedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "OmronProfileRequest": {
+        "required": [
+          "assignmentId",
+          "cuffKey",
+          "userSlot",
+          "exclusiveUse"
+        ],
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cuffKey": {
+            "type": "string"
+          },
+          "userSlot": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "exclusiveUse": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OmronReadingDto": {
+        "required": [
+          "id",
+          "assignmentId",
+          "userSlot",
+          "measuredAt",
+          "offsetMinutes",
+          "receivedAt",
+          "systolic",
+          "diastolic",
+          "pulse",
+          "movement",
+          "irregularHeartbeat",
+          "manuallyConfirmed",
+          "excludedAt",
+          "context"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userSlot": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "offsetMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "systolic": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "diastolic": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pulse": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "movement": {
+            "type": "boolean"
+          },
+          "irregularHeartbeat": {
+            "type": "boolean"
+          },
+          "manuallyConfirmed": {
+            "type": "boolean"
+          },
+          "excludedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "context": {
+            "$ref": "#/components/schemas/BloodPressureContext"
+          },
+          "pulsePressure": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "estimatedMeanPressure": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "OmronReadingPage": {
+        "required": [
+          "asOf",
+          "items",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OmronReadingDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OmronReadingRequest": {
+        "required": [
+          "assignmentId",
+          "memorySlot",
+          "nativeHex",
+          "measuredAt",
+          "manuallyConfirmed"
+        ],
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "memorySlot": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nativeHex": {
+            "type": "string"
+          },
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "manuallyConfirmed": {
+            "type": "boolean"
           }
         }
       },
@@ -8372,6 +9144,9 @@
     },
     {
       "name": "Allenamenti"
+    },
+    {
+      "name": "Pressione arteriosa OMRON"
     }
   ]
 }
