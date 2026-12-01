@@ -49,6 +49,7 @@ class ScaleActivity : ComponentActivity() {
     private var measuredAt: Instant? = null
     private var eventId: String? = null
     private var scanning = false
+    private var saving = false
     private val seen = mutableSetOf<String>()
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (allowed()) startScan() else status.text = "Permessi Bluetooth non concessi."
@@ -78,6 +79,7 @@ class ScaleActivity : ComponentActivity() {
         status = text(if (target == null) "Configura prima il server." else "Seleziona la bilancia e sali a piedi nudi. Attendi la misura di impedenza.")
         button("Cerca / nuova pesata") { begin() }.isEnabled = target != null
         button("Cambia bilancia") {
+            if (saving) return@button
             stopScan(); target?.let { prefs.edit().remove(it.scope).apply() }; selected = null; clearReading()
             candidates.removeAllViews(); status.text = "Seleziona un dispositivo durante la ricerca."
         }
@@ -100,6 +102,7 @@ class ScaleActivity : ComponentActivity() {
         checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
     private fun begin() {
+        if (saving) return
         if (Build.VERSION.SDK_INT < 31) { status.text = "Acquisizione BLE disponibile da Android 12."; return }
         if (!allowed()) permissions.launch(arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT))
         else startScan()
@@ -172,6 +175,7 @@ class ScaleActivity : ComponentActivity() {
     }
 
     private fun persist() {
+        if (saving) return
         val t = target ?: return
         val value = reading ?: return
         val at = measuredAt ?: return
@@ -179,17 +183,32 @@ class ScaleActivity : ComponentActivity() {
             stopScan(); clearReading(); status.text = "Configurazione cambiata: riapri la schermata."; return
         }
         stopScan()
-        val stored = try {
-            ScaleQueue(this).use { it.add(t.scope, value, at, eventId) }
-        } catch (_: RuntimeException) { status.text = "Salvataggio locale fallito. Riprova."; return }
-        clearReading()
-        ScaleWorker.schedule(this, t.scope)
-        status.text = when (stored.state) {
-            "synced" -> "Pesata già sincronizzata: nessun duplicato creato."
-            "rejected" -> "Pesata già registrata localmente, ma rifiutata dal server."
-            else -> "Pesata salvata sul telefono; invio in coda."
+        val stableId = eventId
+        saving = true
+        save.isEnabled = false
+        status.text = "Salvataggio in corso…"
+        scope.launch {
+            try {
+                val stored = withContext(Dispatchers.IO) {
+                    // Register persistent recovery before the database transaction.
+                    ScaleWorker.ensureRecovery(applicationContext, t.scope).result.get()
+                    check(ScaleTarget.current(applicationContext)?.scope == t.scope)
+                    ScaleQueue(applicationContext).use { it.add(t.scope, value, at, stableId) }
+                }
+                clearReading()
+                ScaleWorker.schedule(this@ScaleActivity, t.scope)
+                status.text = when (stored.state) {
+                    "synced" -> "Pesata già sincronizzata: nessun duplicato creato."
+                    "rejected" -> "Pesata già registrata localmente, ma rifiutata dal server."
+                    else -> "Pesata salvata sul telefono; invio in coda."
+                }
+                refreshHistory()
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) {
+                status.text = "Salvataggio o pianificazione non riusciti. Controlla lo storico e riprova."
+                save.isEnabled = reading != null
+            } finally { saving = false }
         }
-        refreshHistory()
     }
 
     private fun refreshHistory() {
