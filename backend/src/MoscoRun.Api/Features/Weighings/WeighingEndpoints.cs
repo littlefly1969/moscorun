@@ -22,9 +22,9 @@ internal static class WeighingEndpoints
             .WithSummary("Registra una pesata definitiva in modo idempotente.")
             .WithDescription("201 alla prima ricezione, 200 se lo stesso evento è reinviato identico, 409 se lo stesso sourceEventId arriva con valori diversi.");
 
-        var weighings = v1.MapGroup("/weighings").RequireAuthorization(Policies.User).WithTags("Pesate");
-        weighings.MapGet("/", ListAsync).WithName("ListWeighings");
-        weighings.MapPut("/{id:guid}/attribution", UpdateAttributionAsync).WithName("UpdateWeighingAttribution");
+        var weighings = v1.MapGroup("/weighings").WithTags("Pesate");
+        weighings.MapGet("/", ListAsync).RequireAuthorization(Policies.WorkoutReader).WithName("ListWeighings");
+        weighings.MapPut("/{id:guid}/attribution", UpdateAttributionAsync).RequireAuthorization(Policies.User).WithName("UpdateWeighingAttribution");
 
         return v1;
     }
