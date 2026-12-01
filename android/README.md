@@ -32,7 +32,7 @@ L'app d'origine di ogni valore (per esempio Samsung Health) resta registrata sul
 
 ### Bilancia Bluetooth (Android 12+, da validare sul dispositivo)
 
-Da Impostazioni → Bilancia Bluetooth → Xiaomi · Pesate e impedenza, avviare la scansione, selezionare la bilancia, attendere l'impedenza e confermare la propria pesata. La coda locale conserva peso e impedenza (se presente) e il worker invia all'API pesate con il token PhoneBridge già configurato. La scansione richiede Android 12 o successivo; non funziona con app chiusa. Il salvataggio esplicito autorizza l'invio della singola pesata. Nessun Bluetooth richiesto sul server. Specifica: [bilancia Android](../docs/bilancia-android.md), [issue #3](https://github.com/littlefly1969/moscorun/issues/3).
+Da Impostazioni → Bilancia Bluetooth → Xiaomi · Pesate e impedenza, avviare la scansione, selezionare la bilancia, attendere l'impedenza e confermare la propria pesata. La coda locale conserva peso e impedenza (se presente) e il worker invia all'API pesate con il token PhoneBridge già configurato. La scansione richiede Android 12 o successivo; non funziona con app chiusa. Il salvataggio esplicito autorizza l'invio della singola pesata e i suoi ritentativi. Lo storico remoto è separato dalla coda locale. Le misure simili recenti vengono segnalate senza cancellazione automatica. L'analisi locale facoltativa mostra BMI e, previo consenso esplicito, stime BIA sperimentali documentate; non le invia all'archivio scientifico. Scollega cancella lo storico e le associazioni locali della bilancia. Nessun Bluetooth richiesto sul server. Specifica: [bilancia Android](../docs/bilancia-android.md), [issue #3](https://github.com/littlefly1969/moscorun/issues/3).
 
 ### Configurazione una tantum
 
