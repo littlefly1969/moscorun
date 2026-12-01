@@ -1,6 +1,7 @@
 package it.moscorun.app.scale
 
 import android.Manifest
+import android.app.AlertDialog
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanCallback
@@ -24,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.work.await
 import it.moscorun.app.server.MoscoRunServer
 import it.moscorun.app.server.ReadResult
+import it.moscorun.app.server.RemoteWeighing
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +34,7 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
+import java.util.UUID
 
 /** Explicit foreground measurement session. One user confirmation creates one durable event. */
 class ScaleActivity : ComponentActivity() {
@@ -49,6 +52,7 @@ class ScaleActivity : ComponentActivity() {
     private var reading: ScaleReading? = null
     private var measuredAt: Instant? = null
     private var eventId: String? = null
+    private var serverReadings: List<RemoteWeighing> = emptyList()
     private var scanning = false
     private var saving = false
     private val seen = mutableSetOf<String>()
@@ -176,7 +180,7 @@ class ScaleActivity : ComponentActivity() {
         if (next.impedanceOhm != null) stopScan()
     }
 
-    private fun persist() {
+    private fun persist(confirmedDuplicate: Boolean = false) {
         if (saving) return
         val t = target ?: return
         val value = reading ?: return
@@ -185,7 +189,28 @@ class ScaleActivity : ComponentActivity() {
             stopScan(); clearReading(); status.text = "Configurazione cambiata: riapri la schermata."; return
         }
         stopScan()
-        val stableId = eventId
+        // Assign fallback identity once, so a failed local confirmation can be safely retried.
+        val stableId = eventId ?: ("xiaomi-ble:" + UUID.randomUUID()).also { eventId = it }
+        if (!confirmedDuplicate) {
+            val localMatch = ScaleQueue(this).use { q ->
+                q.list(t.scope).any { e ->
+                    e.id != stableId && e.state != "rejected" &&
+                        ScaleDuplicatePolicy.possibleReplay(value, at, e.reading, Instant.parse(e.measuredAt))
+                }
+            }
+            val remoteMatch = serverReadings.any { e ->
+                val remoteTime = runCatching { java.time.OffsetDateTime.parse(e.measuredAt).toInstant() }.getOrNull()
+                remoteTime != null && e.attribution != "Rejected" &&
+                    ScaleDuplicatePolicy.possibleReplay(value, at, ScaleReading(e.weightKg, e.impedanceOhm), remoteTime)
+            }
+            if (localMatch || remoteMatch) {
+                AlertDialog.Builder(this).setTitle("Possibile pesata duplicata")
+                    .setMessage("Una pesata simile è già presente negli ultimi minuti. Salva solo se si tratta davvero di una nuova misura.")
+                    .setPositiveButton("È una nuova pesata") { _, _ -> persist(confirmedDuplicate = true) }
+                    .setNegativeButton("Annulla", null).show()
+                return
+            }
+        }
         saving = true
         save.isEnabled = false
         status.text = "Salvataggio in corso…"
@@ -243,6 +268,7 @@ class ScaleActivity : ComponentActivity() {
                 remoteHistory.text = "Configurazione cambiata."
                 return@launch
             }
+            if (result is ReadResult.Ok) serverReadings = result.value
             remoteHistory.text = when (result) {
                 is ReadResult.Ok -> if (result.value.isEmpty()) "Nessuna pesata sul server negli ultimi 90 giorni."
                     else result.value.take(100).joinToString("\n\n", prefix = "Pesate archiviate dal server (ultime 100)\n") { e ->
