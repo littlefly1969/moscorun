@@ -33,3 +33,9 @@ Il percorso base include decoder 181B, scansione in primo piano e selezione espl
 ## Limiti
 
 La prima versione acquisisce con una sessione di scansione avviata dall'utente; il background va validato separatamente secondo i limiti Android. Non si garantiscono pesate avvenute con telefono spento, fuori portata o senza una scansione attiva. Le stime bioimpedenziometriche non sono misure cliniche. Il token Android può inviare e leggere le proprie pesate secondo le policy esistenti, con nuovi test di integrazione. Le metriche derivate restano da validare. La presente specifica non certifica la prova su hardware né il completamento dei criteri di rilascio.
+
+## Recupero e validazione scientifica
+
+Prima di confermare l'evento viene registrato un lavoro periodico di recupero per la stessa credenziale; in caso di interruzione tra commit SQLite e invio immediato, WorkManager può riprendere la consegna. L'invio concorrente dello stesso evento è idempotente lato server. Il recupero non acquisisce nuovi annunci BLE e non sostituisce la prova su hardware.
+
+La revisione sistematica delle equazioni BIA (2024, https://doi.org/10.1186/s12967-024-05272-x) non identifica equazioni leg-to-leg tra quelle ad alto standard incluse. Esistono studi specifici piede-piede, per esempio su una coorte taiwanese (https://pubmed.ncbi.nlm.nih.gov/25986468/), ma non costituiscono una validazione del dispositivo Xiaomi sull'atleta MoscoRun. Non utilizzare coefficienti di un altro dispositivo o di una coorte non verificata come se fossero misure del produttore. Conservare i dati grezzi, integrare eventualmente una stima separata e versionata dopo scelta e validazione del modello, con prerequisiti espliciti.
