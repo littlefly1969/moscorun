@@ -81,7 +81,7 @@ class OmronActivity : ComponentActivity() {
         if (!isDestroyed) draw()
     }
 
-    private fun run(operation: suspend () -> String) {
+    private fun perform(operation: suspend () -> String) {
         if (busy) return
         busy = true
         draw()
@@ -134,7 +134,7 @@ class OmronActivity : ComponentActivity() {
         }
         if (p == null) {
             action("Cerca HEM-7322T-E", enabled = !busy && OmronCoordinator.hasPermissions(this@OmronActivity)) {
-                run {
+                perform {
                     candidates = coordinator.discover()
                     if (candidates.isEmpty()) "Nessun OMRON rilevato. Attivare Bluetooth sul misuratore."
                     else "${candidates.size} dispositivi rilevati. Selezionare il proprio."
@@ -151,26 +151,26 @@ class OmronActivity : ComponentActivity() {
             else if (!p.baselineDone) "Prima lettura: tutto lo storico sarà da verificare."
             else "Storico iniziale acquisito; le nuove misure seguono la policy del profilo.", 13f, color = Palette.muted)
         if (p.revoked) {
-            action("Completa revoca", enabled = !busy) { run { coordinator.revoke() } }
+            action("Completa revoca", enabled = !busy) { perform { coordinator.revoke() } }
         } else if (p.confirmedAt == null) {
             action(if (p.paired) "Completa registrazione server" else "Associa in modalità -P-", enabled = !busy) {
                 confirmPair(p.paired)
             }
         } else {
-            action("Leggi memoria OMRON", enabled = !busy) { run { coordinator.sync(read = true, background = false).message } }
-            action("Sincronizza coda", enabled = !busy) { run { coordinator.sync(read = false, background = false).message } }
+            action("Leggi memoria OMRON", enabled = !busy) { perform { coordinator.sync(read = true, background = false).message } }
+            action("Sincronizza coda", enabled = !busy) { perform { coordinator.sync(read = false, background = false).message } }
             action(if (p.automatic) "Disattiva acquisizione automatica" else "Attiva acquisizione automatica", enabled = !busy) {
-                if (p.automatic) run { coordinator.setAutomatic(false); "Acquisizione automatica disattivata." }
+                if (p.automatic) perform { coordinator.setAutomatic(false); "Acquisizione automatica disattivata." }
                 else AlertDialog.Builder(this@OmronActivity).setTitle("Acquisizione automatica")
                     .setMessage("MoscoRun proverà a leggere il profilo selezionato quando il misuratore si annuncia. Android può ritardare la connessione; lo storico resta recuperabile manualmente. Le misure da verificare non sono inviate.")
-                    .setPositiveButton("Attiva") { _, _ -> run { coordinator.setAutomatic(true); "Acquisizione automatica attivata." } }
+                    .setPositiveButton("Attiva") { _, _ -> perform { coordinator.setAutomatic(true); "Acquisizione automatica attivata." } }
                     .setNegativeButton("Annulla", null).show()
             }
         }
         action("Revoca assegnazione", enabled = !busy) {
             AlertDialog.Builder(this@OmronActivity).setTitle("Revocare il profilo?")
                 .setMessage("L'acquisizione si ferma. La coda locale non inviata verrà eliminata dopo la conferma del server. I dati già archiviati restano al precedente account.")
-                .setPositiveButton("Revoca") { _, _ -> run { coordinator.revoke() } }
+                .setPositiveButton("Revoca") { _, _ -> perform { coordinator.revoke() } }
                 .setNegativeButton("Annulla", null).show()
         }
     }
@@ -205,7 +205,7 @@ class OmronActivity : ComponentActivity() {
                 val slot = users.checkedRadioButtonId
                 val isExclusive = exclusive.isChecked
                 dialog.dismiss()
-                run {
+                perform {
                     coordinator.createDraft(candidate.address, slot, zoneId, isExclusive)
                     "Bozza salvata. Avviare il pairing fisico."
                 }
@@ -216,12 +216,12 @@ class OmronActivity : ComponentActivity() {
 
     private fun confirmPair(alreadyPaired: Boolean) {
         if (alreadyPaired) {
-            run { coordinator.pairAndBind() }
+            perform { coordinator.pairAndBind() }
             return
         }
         AlertDialog.Builder(this).setTitle("Pairing OMRON")
             .setMessage("Tenere premuto il pulsante Bluetooth fino al simbolo -P-. La nuova chiave di associazione può sostituire quella di altri telefoni. Nessuna modifica alle misure o alla calibrazione. Procedere solo con il proprio misuratore e il consenso degli altri utilizzatori.")
-            .setPositiveButton("Associa") { _, _ -> run { coordinator.pairAndBind() } }
+            .setPositiveButton("Associa") { _, _ -> perform { coordinator.pairAndBind() } }
             .setNegativeButton("Annulla", null).show()
     }
 
@@ -276,14 +276,14 @@ class OmronActivity : ComponentActivity() {
         AlertDialog.Builder(this).setTitle("Conferma attribuzione")
             .setMessage("Confermi che la misura ${r.localTime}, ${r.systolic}/${r.diastolic} mmHg è stata effettuata da te?")
             .setPositiveButton("Confermo") { _, _ ->
-                run { coordinator.approve(r.key, offset); coordinator.sync(read = false, background = false).message }
+                perform { coordinator.approve(r.key, offset); coordinator.sync(read = false, background = false).message }
             }.setNegativeButton("Annulla", null).show()
     }
 
     private fun confirmExclude(r: LocalOmronRecord) {
         AlertDialog.Builder(this).setTitle("Escludere questa misura?")
             .setMessage("Non verrà inviata o attribuita automaticamente in futuro.")
-            .setPositiveButton("Escludi") { _, _ -> run { coordinator.exclude(r.key); "Misura esclusa." } }
+            .setPositiveButton("Escludi") { _, _ -> perform { coordinator.exclude(r.key); "Misura esclusa." } }
             .setNegativeButton("Annulla", null).show()
     }
 
@@ -309,8 +309,8 @@ class OmronActivity : ComponentActivity() {
     }
 
     private fun loadHistory(next: Boolean) {
-        run {
-            val server = AppGraph.of(this).server() ?: return@run "Server non configurato."
+        perform {
+            val server = AppGraph.of(this).server() ?: return@perform "Server non configurato."
             val last = if (next) remote.lastOrNull() else null
             when (val result = server.omronReadingPage(if (next) remoteAsOf else null, last?.measuredAt, last?.id)) {
                 is ReadResult.Failed -> result.message

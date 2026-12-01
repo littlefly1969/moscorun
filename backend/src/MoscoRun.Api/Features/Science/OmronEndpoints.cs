@@ -90,9 +90,9 @@ internal static class OmronEndpoints
     }
 
     private static async Task<Results<Ok<OmronReadingPage>, ValidationProblem, NotFound>> ReadAsync(
-        ClaimsPrincipal principal, MoscoRunDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct,
+        ClaimsPrincipal principal, MoscoRunDbContext db, TimeProvider clock, HttpContext http,
         DateTimeOffset? asOf, DateTimeOffset? from, DateTimeOffset? to, Guid? workoutId, DateTimeOffset? beforeTime,
-        Guid? beforeId, int? limit)
+        Guid? beforeId, int? limit, CancellationToken ct)
     {
         NoStore(http);
         var cutoff = asOf ?? clock.GetUtcNow();
@@ -118,8 +118,8 @@ internal static class OmronEndpoints
     }
 
     private static async Task<Results<Ok<BloodPressureReport>, ValidationProblem, NotFound>> AnalysisAsync(
-        ClaimsPrincipal principal, MoscoRunDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct,
-        DateTimeOffset? asOf, DateTimeOffset? from, DateTimeOffset? to, Guid? workoutId)
+        ClaimsPrincipal principal, MoscoRunDbContext db, TimeProvider clock, HttpContext http,
+        DateTimeOffset? asOf, DateTimeOffset? from, DateTimeOffset? to, Guid? workoutId, CancellationToken ct)
     {
         NoStore(http);
         var cutoff = asOf ?? clock.GetUtcNow();
