@@ -1,24 +1,5 @@
 namespace MoscoRun.Domain.Analysis;
 
-/// <summary>Temporal context only: this does not establish a causal or clinical relationship.</summary>
-public enum BloodPressurePhase
-{
-    General,
-    Before,
-    During,
-    ImmediateRecovery,
-    EarlyRecovery,
-    IntermediateRecovery,
-    LateRecovery,
-    Ambiguous,
-}
-
-public sealed record BloodPressureWorkoutWindow(Guid Id, Guid OwnerId, DateTimeOffset Start, DateTimeOffset End);
-
-public sealed record BloodPressureWorkoutMatch(Guid WorkoutId, BloodPressurePhase Phase, TimeSpan Offset);
-
-public sealed record BloodPressureContext(BloodPressurePhase Phase, IReadOnlyList<BloodPressureWorkoutMatch> Candidates);
-
 /// <summary>Pure projection from a measurement and the current workout history. Recompute after late imports.</summary>
 public static class BloodPressureWorkoutAssociation
 {
