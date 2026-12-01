@@ -661,6 +661,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/omron/profiles": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["ListOmronProfiles"];
+    put?: never;
+    post: operations["BindOmronProfile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/omron/profiles/{id}/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["RevokeOmronProfile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/omron/readings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["ListOmronReadings"];
+    put?: never;
+    post: operations["IngestOmronReading"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/omron/analysis": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["GetOmronAnalysis"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/omron/readings/{id}/exclude": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["ExcludeOmronReading"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/science/inventory": {
     parameters: {
       query?: never;
@@ -879,6 +959,92 @@ export interface components {
       weightedMean: null | number;
       /** Format: double */
       weightedCvPercent: null | number;
+    };
+    BloodPressureContext: {
+      phase: components["schemas"]["BloodPressurePhase"];
+      candidates: components["schemas"]["BloodPressureWorkoutMatch"][];
+    };
+    BloodPressureGroupStatistics: {
+      phase: components["schemas"]["BloodPressurePhase"];
+      /** Format: int32 */
+      count: number;
+      /** Format: int32 */
+      movementExcluded: number;
+      /** Format: int32 */
+      irregularHeartbeatFlags: number;
+      /** Format: double */
+      meanSystolic: null | number;
+      /** Format: double */
+      meanDiastolic: null | number;
+      /** Format: double */
+      meanPulse: null | number;
+      /** Format: double */
+      systolicSampleDeviation: null | number;
+      /** Format: double */
+      diastolicSampleDeviation: null | number;
+      /** Format: int32 */
+      minSystolic: null | number;
+      /** Format: int32 */
+      maxSystolic: null | number;
+      /** Format: int32 */
+      minDiastolic: null | number;
+      /** Format: int32 */
+      maxDiastolic: null | number;
+    };
+    /**
+     * @description Temporal context only: this does not establish a causal or clinical relationship.
+     * @enum {unknown}
+     */
+    BloodPressurePhase:
+      | "General"
+      | "Before"
+      | "During"
+      | "ImmediateRecovery"
+      | "EarlyRecovery"
+      | "IntermediateRecovery"
+      | "LateRecovery"
+      | "Ambiguous";
+    BloodPressureRecoveryPair: {
+      /** Format: uuid */
+      workoutId: string;
+      /** Format: uuid */
+      beforeId: string;
+      /** Format: uuid */
+      afterId: string;
+      phase: components["schemas"]["BloodPressurePhase"];
+      /** Format: double */
+      minutesBefore: number;
+      /** Format: double */
+      minutesAfter: number;
+      /** Format: int32 */
+      deltaSystolic: number;
+      /** Format: int32 */
+      deltaDiastolic: number;
+      /** Format: int32 */
+      deltaPulse: number;
+    };
+    BloodPressureReport: {
+      /** Format: date-time */
+      asOf: string;
+      /** Format: date-time */
+      from: string;
+      /** Format: date-time */
+      to: string;
+      /** Format: int32 */
+      readings: number;
+      /** Format: int32 */
+      ambiguous: number;
+      /** Format: int32 */
+      movementExcluded: number;
+      groups: components["schemas"]["BloodPressureGroupStatistics"][];
+      recoveryPairs: components["schemas"]["BloodPressureRecoveryPair"][];
+      protocol: string;
+    };
+    BloodPressureWorkoutMatch: {
+      /** Format: uuid */
+      workoutId: string;
+      phase: components["schemas"]["BloodPressurePhase"];
+      offset: string;
     };
     BoundsDto: {
       /**
@@ -1518,6 +1684,74 @@ export interface components {
       start: null | string;
       /** Format: date-time */
       end: null | string;
+    };
+    OmronProfileDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      deviceId: string;
+      cuffKey: string;
+      /** Format: int32 */
+      userSlot: number;
+      /** Format: date-time */
+      confirmedAt: string;
+      exclusiveUse: boolean;
+      /** Format: date-time */
+      revokedAt: null | string;
+    };
+    OmronProfileRequest: {
+      /** Format: uuid */
+      assignmentId: string;
+      cuffKey: string;
+      /** Format: int32 */
+      userSlot: number;
+      exclusiveUse: boolean;
+    };
+    OmronReadingDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      assignmentId: string;
+      /** Format: int32 */
+      userSlot: number;
+      /** Format: date-time */
+      measuredAt: string;
+      /** Format: int32 */
+      offsetMinutes: number;
+      /** Format: date-time */
+      receivedAt: string;
+      /** Format: int32 */
+      systolic: number;
+      /** Format: int32 */
+      diastolic: number;
+      /** Format: int32 */
+      pulse: number;
+      movement: boolean;
+      irregularHeartbeat: boolean;
+      manuallyConfirmed: boolean;
+      /** Format: date-time */
+      excludedAt: null | string;
+      context: components["schemas"]["BloodPressureContext"];
+      /** Format: int32 */
+      pulsePressure?: number;
+      /** Format: double */
+      estimatedMeanPressure?: number;
+    };
+    OmronReadingPage: {
+      /** Format: date-time */
+      asOf: string;
+      items: components["schemas"]["OmronReadingDto"][];
+      hasMore: boolean;
+    };
+    OmronReadingRequest: {
+      /** Format: uuid */
+      assignmentId: string;
+      /** Format: int32 */
+      memorySlot: number;
+      nativeHex: string;
+      /** Format: date-time */
+      measuredAt: string;
+      manuallyConfirmed: boolean;
     };
     PacingRaceReference: {
       source: string;
@@ -3961,6 +4195,231 @@ export interface operations {
         content: {
           "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
         };
+      };
+    };
+  };
+  ListOmronProfiles: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OmronProfileDto"][];
+        };
+      };
+    };
+  };
+  BindOmronProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OmronProfileRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OmronProfileDto"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+        };
+      };
+    };
+  };
+  RevokeOmronProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ListOmronReadings: {
+    parameters: {
+      query?: {
+        asOf?: string;
+        from?: string;
+        to?: string;
+        workoutId?: string;
+        beforeTime?: string;
+        beforeId?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OmronReadingPage"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  IngestOmronReading: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OmronReadingRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OmronReadingDto"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+        };
+      };
+    };
+  };
+  GetOmronAnalysis: {
+    parameters: {
+      query?: {
+        asOf?: string;
+        from?: string;
+        to?: string;
+        workoutId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BloodPressureReport"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ExcludeOmronReading: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

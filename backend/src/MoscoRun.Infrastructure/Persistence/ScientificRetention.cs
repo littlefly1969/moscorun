@@ -59,8 +59,9 @@ internal sealed class ScientificRetention(MoscoRunDbContext db)
         var runs = await CountAsync(ownerId, cutoff, RunCandidates, ct);
         var models = await CountAsync(ownerId, cutoff, ModelCandidates, ct);
         var diagnostics = await db.Set<ScienceDiagnosticRow>().CountAsync(x => x.OwnerId == ownerId && x.ReceivedAt < cutoff, ct);
+        var omron = await db.Set<OmronReadingRow>().CountAsync(x => x.OwnerId == ownerId && x.ReceivedAt < cutoff, ct);
         return new ScientificLifecycleCounts(observations, feedback, signals, runs, models,
-            ProtectedObservations: old - observations, Diagnostics: diagnostics);
+            ProtectedObservations: old - observations, Diagnostics: diagnostics, OmronReadings: omron);
     }
 
     public async Task<ScientificLifecycleCounts> ApplyAsync(Guid ownerId, DateTimeOffset cutoff, CancellationToken ct)
@@ -74,8 +75,9 @@ internal sealed class ScientificRetention(MoscoRunDbContext db)
             !db.Set<ScientificModelRunRow>().Any(run => run.OwnerId == ownerId && run.ModelId == x.ModelId &&
                 run.Version == x.Version)).ExecuteDeleteAsync(ct);
         var diagnostics = await db.Set<ScienceDiagnosticRow>().Where(x => x.OwnerId == ownerId && x.ReceivedAt < cutoff).ExecuteDeleteAsync(ct);
+        var omron = await db.Set<OmronReadingRow>().Where(x => x.OwnerId == ownerId && x.ReceivedAt < cutoff).ExecuteDeleteAsync(ct);
         return new ScientificLifecycleCounts(observations, feedback, signals, runs, models,
-            ProtectedObservations: preview.ProtectedObservations, Diagnostics: diagnostics);
+            ProtectedObservations: preview.ProtectedObservations, Diagnostics: diagnostics, OmronReadings: omron);
     }
 
     private Task<int> CountAsync(Guid ownerId, DateTimeOffset cutoff, string candidates, CancellationToken ct) =>

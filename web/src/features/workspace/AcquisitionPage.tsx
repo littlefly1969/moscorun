@@ -1,3 +1,4 @@
+import { OmronPressurePanel } from "../science/OmronPressurePanel";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -509,6 +510,7 @@ export function AcquisitionPage() {
       {inventory.isError && (
         <p role="alert">Inventario non disponibile: non è possibile stabilire se i dati esistono.</p>
       )}
+      <OmronPressurePanel />
       {inventory.data && !inventory.isError && <InventoryView inventory={inventory.data} />}
     </>
   );

@@ -1,3 +1,4 @@
+import { OmronPressurePanel } from "../science/OmronPressurePanel";
 import { lazy, Suspense } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
@@ -78,6 +79,7 @@ export function WorkoutDetailPage() {
       <ScienceFeedbackPanel workoutId={w.id} workoutRevision={w.revision} />
       <WorkoutIntensityPanel key={`${w.id}:${w.revision}:intensity`} workoutId={w.id} />
       <CardiacRecoveryPanel key={`${w.id}:${w.revision}:cardiac`} workoutId={w.id} />
+      <OmronPressurePanel workoutId={w.id} />
       <WorkoutReservePanel key={`${w.id}:${w.revision}:reserve`} workoutId={w.id} />
       <CalibratedTwinPanel key={`${w.id}:${w.revision}:twin`} workoutId={w.id} />
       {w.activityType.toUpperCase() === "RUNNING" && (
