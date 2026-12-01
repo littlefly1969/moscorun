@@ -72,6 +72,49 @@ public sealed class OmronEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Late_workout_import_reclassifies_pressure_and_exclusion_removes_it_from_analysis()
+    {
+        var (user, _) = await factory.CreateUserClientAsync();
+        var (phone, _) = await factory.CreateDeviceClientAsync(user, "Phone", DeviceKind.PhoneBridge);
+        var bind = new OmronProfileRequest(Guid.NewGuid(), NewCuff(), 1, false);
+        (await phone.PostAsJsonAsync(Profiles, bind, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var now = factory.Time.GetUtcNow().AddHours(-4);
+        var start = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second, TimeSpan.Zero);
+        var before = start.AddMinutes(-10);
+        var after = start.AddMinutes(45);
+        var first = new OmronReadingRequest(bind.AssignmentId, 1, Native(before.DateTime), before, true);
+        var second = new OmronReadingRequest(bind.AssignmentId, 2, Native(after.DateTime), after, true);
+        (await phone.PostAsJsonAsync(Readings, first, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await phone.PostAsJsonAsync(Readings, second, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await user.GetFromJsonAsync<OmronReadingPage>(Readings, Json.Options, Ct))!.Items
+            .Should().OnlyContain(x => x.Context.Phase == MoscoRun.Domain.Analysis.BloodPressurePhase.General);
+
+        using var workout = await phone.PostAsJsonAsync("/api/v1/ingest/workouts", new
+        {
+            source = "samsung-health",
+            sourceId = "omron-late-context",
+            revision = 1,
+            activityType = "RUNNING",
+            startedAt = start,
+            endedAt = start.AddMinutes(30),
+            activeDurationSeconds = 1800,
+            distanceM = 5000,
+        }, Ct);
+        workout.EnsureSuccessStatusCode();
+        var id = (await workout.Content.ReadFromJsonAsync<MoscoRun.Api.Features.Workouts.WorkoutSummaryDto>(Ct))!.Id;
+        var rows = (await user.GetFromJsonAsync<OmronReadingPage>(Readings + "?workoutId=" + id, Json.Options, Ct))!.Items;
+        rows.Should().HaveCount(2);
+        rows[0].Context.Phase.Should().Be(MoscoRun.Domain.Analysis.BloodPressurePhase.EarlyRecovery);
+        rows[1].Context.Phase.Should().Be(MoscoRun.Domain.Analysis.BloodPressurePhase.Before);
+        var analysis = "/api/v1/omron/analysis?workoutId=" + id;
+        var report = (await user.GetFromJsonAsync<MoscoRun.Domain.Analysis.BloodPressureReport>(analysis, Json.Options, Ct))!;
+        report.RecoveryPairs.Should().ContainSingle();
+        (await user.PostAsync(Readings + "/" + rows[0].Id + "/exclude", null, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await user.GetFromJsonAsync<MoscoRun.Domain.Analysis.BloodPressureReport>(analysis, Json.Options, Ct))!
+            .RecoveryPairs.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Scale_agent_cannot_bind_or_upload()
     {
         var (user, _) = await factory.CreateUserClientAsync();
