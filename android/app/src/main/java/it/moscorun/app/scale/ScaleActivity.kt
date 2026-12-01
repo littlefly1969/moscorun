@@ -21,6 +21,13 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import it.moscorun.app.server.MoscoRunServer
+import it.moscorun.app.server.ReadResult
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -32,6 +39,8 @@ class ScaleActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("moscorun-scale-selection", Context.MODE_PRIVATE) }
     private lateinit var status: TextView
     private lateinit var history: TextView
+    private lateinit var remoteHistory: TextView
+    private val scope = MainScope()
     private lateinit var candidates: LinearLayout
     private lateinit var save: Button
     private var target: ScaleTarget? = null
@@ -77,6 +86,8 @@ class ScaleActivity : ComponentActivity() {
         button("Riprova sincronizzazione") { target?.let { ScaleWorker.schedule(this, it.scope) }; refreshHistory() }
         button("Aggiorna storico locale") { refreshHistory() }
         history = text("")
+        button("Carica storico dal server (90 giorni)") { refreshRemoteHistory() }.isEnabled = target != null
+        remoteHistory = text("Storico server non ancora caricato.")
         setContentView(ScrollView(this).apply { addView(panel) })
         refreshHistory()
         target?.let { t ->
@@ -192,6 +203,29 @@ class ScaleActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun refreshRemoteHistory() {
+        val t = target ?: return
+        if (ScaleTarget.current(this)?.scope != t.scope) return
+        remoteHistory.text = "Lettura dal server…"
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { MoscoRunServer(t.url, t.token).weighings() }
+            if (ScaleTarget.current(this@ScaleActivity)?.scope != t.scope) {
+                remoteHistory.text = "Configurazione cambiata."
+                return@launch
+            }
+            remoteHistory.text = when (result) {
+                is ReadResult.Ok -> if (result.value.isEmpty()) "Nessuna pesata sul server negli ultimi 90 giorni."
+                    else result.value.take(100).joinToString("\n\n", prefix = "Pesate archiviate dal server (ultime 100)\n") { e ->
+                        String.format(Locale.ITALY, "%s · %.2f kg · %s · %s", e.measuredAt, e.weightKg,
+                            e.impedanceOhm?.let { "$it Ω" } ?: "impedenza assente", e.attribution)
+                    }
+                is ReadResult.Failed -> "Storico non disponibile: ${result.message}"
+            }
+        }
+    }
+
+    override fun onDestroy() { scope.cancel(); super.onDestroy() }
 
     override fun onStop() { stopScan(); clearReading(); super.onStop() }
 }
