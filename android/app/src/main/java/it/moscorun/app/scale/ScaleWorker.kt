@@ -42,13 +42,13 @@ class ScaleWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
     companion object {
         /** Register before capture, closing the crash window between durable insert and one-time enqueue. */
-        internal fun ensureRecovery(context: Context, scope: String) {
+        internal fun ensureRecovery(context: Context, scope: String): androidx.work.Operation {
             val network = if (AppGraph.of(context).prefs.unmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
             val request = PeriodicWorkRequestBuilder<ScaleWorker>(1, TimeUnit.HOURS)
                 .setInputData(workDataOf("scope" to scope))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(network).build())
                 .build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork("scale-recovery-$scope", ExistingPeriodicWorkPolicy.UPDATE, request)
+            return WorkManager.getInstance(context).enqueueUniquePeriodicWork("scale-recovery-$scope", ExistingPeriodicWorkPolicy.UPDATE, request)
         }
 
         internal fun schedule(context: Context, scope: String) {
