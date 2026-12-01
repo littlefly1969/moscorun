@@ -146,6 +146,6 @@ public sealed class WeighingIngestionTests(ApiFactory factory)
     {
         var (user, _) = await factory.CreateUserClientAsync();
         var (agent, _) = await factory.CreateDeviceClientAsync(user);
-        (await agent.GetAsync("/api/v1/weighings", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await agent.GetAsync("/api/v1/weighings", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }
