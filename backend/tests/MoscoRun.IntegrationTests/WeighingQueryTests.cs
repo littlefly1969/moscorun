@@ -39,6 +39,24 @@ public sealed class WeighingQueryTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Phone_reads_only_own_weighings_but_cannot_change_attribution()
+    {
+        var (alice, _) = await factory.CreateUserClientAsync();
+        var (bob, _) = await factory.CreateUserClientAsync();
+        var (phone, _) = await factory.CreateDeviceClientAsync(alice, "Phone", MoscoRun.Domain.Devices.DeviceKind.PhoneBridge);
+        var (scale, _) = await factory.CreateDeviceClientAsync(alice);
+        var (otherScale, _) = await factory.CreateDeviceClientAsync(bob);
+        await IngestAsync(scale, "alice-scale", 75m, 1);
+        await IngestAsync(otherScale, "bob-scale", 65m, 1);
+
+        var list = await phone.GetFromJsonAsync<WeighingList>("/api/v1/weighings", Json.Options, Ct);
+        var item = list!.Items.Single();
+        item.SourceEventId.Should().Be("alice-scale");
+        (await phone.PutAsJsonAsync($"/api/v1/weighings/{item.Id}/attribution", new { attribution = "Rejected" }, Ct))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task List_rejects_inverted_range()
     {
         var (user, _) = await factory.CreateUserClientAsync();
