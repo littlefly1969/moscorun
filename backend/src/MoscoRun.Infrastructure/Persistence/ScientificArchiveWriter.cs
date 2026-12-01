@@ -28,7 +28,12 @@ internal sealed class ScientificArchiveWriter(MoscoRunDbContext db)
             .Where(x => x.OwnerId == ownerId).OrderBy(x => x.OwnerId), 1, ct);
         var diagnostics = await WriteRowsAsync(destination, "scienceDiagnostic", db.Set<ScienceDiagnosticRow>().AsNoTracking()
             .Where(x => x.OwnerId == ownerId).OrderBy(x => x.DeviceId).ThenBy(x => x.Source), 100, ct);
-        return new ScientificLifecycleCounts(observations, feedback, signals, runs, models, checkpoints, Diagnostics: diagnostics);
+        var omronReadings = await WriteRowsAsync(destination, "omronReading", db.Set<OmronReadingRow>().AsNoTracking()
+            .Where(x => x.OwnerId == ownerId).OrderBy(x => x.Id), 100, ct);
+        var omronProfiles = await WriteRowsAsync(destination, "omronProfile", db.Set<OmronProfileRow>().AsNoTracking()
+            .Where(x => x.OwnerId == ownerId).OrderBy(x => x.Id), 100, ct);
+        return new ScientificLifecycleCounts(observations, feedback, signals, runs, models, checkpoints,
+            Diagnostics: diagnostics, OmronReadings: omronReadings, OmronProfiles: omronProfiles);
     }
 
     private static async Task<int> WriteRowsAsync<T>(Stream destination, string kind, IQueryable<T> query, int batch,

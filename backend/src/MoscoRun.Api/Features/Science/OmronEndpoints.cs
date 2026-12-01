@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using MoscoRun.Api.Auth;
+using MoscoRun.Domain.Analysis;
 using MoscoRun.Infrastructure.Persistence;
 
 namespace MoscoRun.Api.Features.Science;
@@ -20,6 +21,8 @@ internal static class OmronEndpoints
             .WithName("IngestOmronReading");
         group.MapGet("/readings", ReadAsync).RequireAuthorization(Policies.WorkoutReader)
             .WithName("ListOmronReadings");
+        group.MapGet("/analysis", AnalysisAsync).RequireAuthorization(Policies.WorkoutReader)
+            .WithName("GetOmronAnalysis");
         group.MapPost("/readings/{id:guid}/exclude", ExcludeAsync).RequireAuthorization(Policies.User)
             .WithName("ExcludeOmronReading");
         return v1;
@@ -103,6 +106,28 @@ internal static class OmronEndpoints
 
             return TypedResults.Ok(await new OmronReadingStore(db, clock).ReadAsync(principal.OwnerId(),
                 cutoff, from ?? end.AddDays(-90), end, workoutId, beforeTime, beforeId, limit ?? 100, ct));
+        }
+        catch (ArgumentException)
+        {
+            return Invalid();
+        }
+        catch (KeyNotFoundException)
+        {
+            return TypedResults.NotFound();
+        }
+    }
+
+    private static async Task<Results<Ok<BloodPressureReport>, ValidationProblem, NotFound>> AnalysisAsync(
+        ClaimsPrincipal principal, MoscoRunDbContext db, TimeProvider clock, HttpContext http, CancellationToken ct,
+        DateTimeOffset? asOf, DateTimeOffset? from, DateTimeOffset? to, Guid? workoutId)
+    {
+        NoStore(http);
+        var cutoff = asOf ?? clock.GetUtcNow();
+        var end = to ?? cutoff;
+        try
+        {
+            return TypedResults.Ok(await new OmronAnalysisReader(db, clock).ReadAsync(principal.OwnerId(), cutoff,
+                from ?? end.AddDays(-90), end, workoutId, ct));
         }
         catch (ArgumentException)
         {

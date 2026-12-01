@@ -160,7 +160,11 @@ public sealed class OmronReadingStore(MoscoRunDbContext db, TimeProvider clock)
         DateTimeOffset to, Guid? workoutId, DateTimeOffset? beforeTime, Guid? beforeId, int limit,
         CancellationToken ct = default)
     {
-        if (asOf > clock.GetUtcNow() || from > to || to > asOf || limit is < 1 or > 200 ||
+        asOf = asOf.ToUniversalTime();
+        from = from.ToUniversalTime();
+        to = to.ToUniversalTime();
+        beforeTime = beforeTime?.ToUniversalTime();
+        if (asOf > clock.GetUtcNow() || from < new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero) || from > to || to > asOf || limit is < 1 or > 200 ||
             beforeTime.HasValue != beforeId.HasValue)
         {
             throw new ArgumentException("Intervallo o cursore OMRON non valido.", nameof(from));
@@ -169,7 +173,7 @@ public sealed class OmronReadingStore(MoscoRunDbContext db, TimeProvider clock)
         if (workoutId is { } requested)
         {
             var workout = await db.Workouts.AsNoTracking().SingleOrDefaultAsync(x =>
-                x.OwnerId == ownerId && x.Id == requested && x.ReceivedAt <= asOf, ct)
+                x.OwnerId == ownerId && x.Id == requested && x.ReceivedAt <= asOf && x.UpdatedAt <= asOf, ct)
                 ?? throw new KeyNotFoundException("Allenamento non trovato.");
             from = workout.StartedAt.AddHours(-2);
             to = new[] { workout.EndedAt.AddHours(6), asOf }.Min();
