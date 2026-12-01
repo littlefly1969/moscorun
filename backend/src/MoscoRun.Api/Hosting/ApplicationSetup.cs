@@ -174,6 +174,7 @@ public static class ApplicationSetup
         v1.MapWeighingEndpoints();
         v1.MapWorkoutEndpoints();
         v1.MapScientificIngestEndpoints();
+        v1.MapOmronEndpoints();
         v1.MapScientificInventoryEndpoints();
         v1.MapScienceDiagnosticEndpoints();
         v1.MapDeviceEndpoints();
