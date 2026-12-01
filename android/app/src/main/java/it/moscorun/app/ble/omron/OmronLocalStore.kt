@@ -66,7 +66,7 @@ internal class OmronLocalStore(context: Context) : SQLiteOpenHelper(context.appl
         val db = writableDatabase
         db.beginTransaction()
         try {
-            check(profile(profile.scope)?.assignment == profile.assignment)
+            check(this.profile(profile.scope)?.assignment == profile.assignment)
             for (record in records) {
                 val values = ContentValues().apply {
                     put("scope", profile.scope); put("assignment", profile.assignment); put("record_key", record.key)

@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <!-- Towards the user's own MoscoRun server (HTTPS only) and Google Maps tiles; also needed by the Samsung SDK. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Optional direct BLE devices, Android 12+, never used for location. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- Health Connect: read-only, and only what an exercise session is made of. -->
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_EXERCISE_ROUTES" />
@@ -50,5 +54,7 @@
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
         <activity android:name=".ui.RouteMapActivity" android:exported="false" />
+        <activity android:name=".ble.omron.OmronActivity" android:exported="false" />
+        <receiver android:name=".ble.omron.OmronBackground$OmronScanReceiver" android:exported="false" />
     </application>
 </manifest>

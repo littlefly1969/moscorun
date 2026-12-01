@@ -1,6 +1,7 @@
 package it.moscorun.app
 
 import android.content.Context
+import it.moscorun.app.ble.omron.OmronBackground
 import it.moscorun.app.model.Provider
 import it.moscorun.app.science.HealthConnectScienceReader
 import it.moscorun.app.server.MoscoRunServer
@@ -52,7 +53,10 @@ class AppGraph private constructor(private val context: Context) {
     }
 
     /** Brings the background schedule in line with the current settings. */
-    fun reschedule() = SyncScheduler.apply(context, SyncSchedule.from(settings.configured, prefs))
+    fun reschedule() {
+        SyncScheduler.apply(context, SyncSchedule.from(settings.configured, prefs))
+        runCatching { OmronBackground.schedule(context) }
+    }
 
     /** Removes address, token and every trace of what was synchronised; source and schedule choices stay. */
     fun disconnect() {
@@ -61,6 +65,7 @@ class AppGraph private constructor(private val context: Context) {
         legacy.clear()
         prefs.forgetServer()
         settings.forget()
+        runCatching { OmronBackground.clearLocal(context) }
     }
 
     companion object {

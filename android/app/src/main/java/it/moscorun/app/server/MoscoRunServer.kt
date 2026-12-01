@@ -94,6 +94,17 @@ class MoscoRunServer(baseUrl: String, private val token: String,
         return get("/api/v1/omron/readings$query", OmronWire::readings)
     }
 
+    fun omronReadingPage(asOf: String? = null, beforeTime: String? = null, beforeId: String? = null): ReadResult<OmronWire.RemotePage> {
+        require(beforeId == null || ServerReadParser.validId(beforeId))
+        val query = buildString {
+            append("from=2000-01-01T00%3A00%3A00Z&limit=100")
+            asOf?.let { append("&asOf=").append(encode(it)) }
+            beforeTime?.let { append("&beforeTime=").append(encode(it)) }
+            beforeId?.let { append("&beforeId=").append(encode(it)) }
+        }
+        return get("/api/v1/omron/readings?$query", OmronWire::page)
+    }
+
     private fun <T> omronPost(path: String, json: String, parse: (String) -> T): ReadResult<T> =
         when (val answer = post(path, json)) {
             is PostAnswer.Failed -> ReadResult.Failed("Server non raggiungibile.", Failure.OFFLINE)

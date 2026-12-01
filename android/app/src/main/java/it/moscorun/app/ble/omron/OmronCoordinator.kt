@@ -65,8 +65,16 @@ internal class OmronCoordinator(context: Context) {
         val session = session() ?: return State(null, emptyList(), false)
         return OmronLocalStore(context).use { store ->
             val p = store.profile(session.scope)
-            State(p, p?.let(store::records).orEmpty(), true)
+            State(p, p?.let { store.records(it) }.orEmpty(), true)
         }
+    }
+
+    fun activeProfile(): LocalOmronProfile? = session()?.let { s ->
+        OmronLocalStore(context).use { it.profile(s.scope) }
+    }
+
+    fun lastStatus(): String? = session()?.let { s ->
+        context.getSharedPreferences("omron-status", Context.MODE_PRIVATE).getString(s.scope, null)
     }
 
     suspend fun discover(): List<Candidate> {
@@ -193,7 +201,7 @@ internal class OmronCoordinator(context: Context) {
         OmronLocalStore(context).use { store ->
             val p = requireNotNull(store.profile(s.scope))
             val item = store.records(p).singleOrNull { it.key == key } ?: error("Misura non trovata.")
-            check(item.status in setOf(LocalOmronStatus.REVIEW, LocalOmronStatus.INVALID, LocalOmronStatus.BLOCKED)) {
+            check(item.status in setOf(LocalOmronStatus.REVIEW, LocalOmronStatus.INVALID, LocalOmronStatus.BLOCKED, LocalOmronStatus.PENDING)) {
                 "Per misure già inviate utilizzare l'esclusione sul server."
             }
             check(store.transition(p, key, item.status, LocalOmronStatus.EXCLUDED))
@@ -201,7 +209,17 @@ internal class OmronCoordinator(context: Context) {
     }
 
     /** Acquisition does not depend on network. Upload rechecks the server binding and never sends quarantined data. */
-    suspend fun sync(read: Boolean, background: Boolean): SyncReport = lock.withLock {
+    suspend fun sync(read: Boolean, background: Boolean): SyncReport {
+        val scope = session()?.scope
+        val result = syncCore(read, background)
+        if (scope != null && session()?.scope == scope) {
+            context.getSharedPreferences("omron-status", Context.MODE_PRIVATE).edit()
+                .putString(scope, "${Instant.now()} · ${result.message}").apply()
+        }
+        return result
+    }
+
+    private suspend fun syncCore(read: Boolean, background: Boolean): SyncReport = lock.withLock {
         val s = session() ?: return@withLock SyncReport("Server non configurato.")
         OmronLocalStore(context).use { store ->
             val p = store.profile(s.scope) ?: return@use SyncReport("OMRON non associato.")

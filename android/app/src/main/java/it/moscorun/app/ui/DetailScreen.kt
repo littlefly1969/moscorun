@@ -3,6 +3,7 @@ package it.moscorun.app.ui
 import android.app.AlertDialog
 import android.view.View
 import android.widget.LinearLayout
+import it.moscorun.app.ble.omron.OmronWire
 import it.moscorun.app.server.MetricDisplay
 import it.moscorun.app.server.MoscoRunServer
 import it.moscorun.app.server.ReadResult
@@ -23,6 +24,7 @@ import kotlinx.coroutines.withContext
 class DetailScreen(private val summary: RemoteWorkout) : Screen() {
     private var detail: ReadResult<RemoteDetail>? = null
     private var route: ReadResult<RemoteRoute>? = null
+    private var pressure: ReadResult<List<OmronWire.RemoteReading>>? = null
     private val charts = LinkedHashMap<String, ReadResult<RemoteSeries?>>()
     private val loading = HashSet<String>()
 
@@ -47,6 +49,20 @@ class DetailScreen(private val summary: RemoteWorkout) : Screen() {
                 return@page
             }
             routeCard(workout)
+            card {
+                label("Pressione arteriosa · OMRON", 17f, bold = true)
+                when (val loaded = pressure) {
+                    null -> label("Caricamento delle misure associate…", 13f, color = Palette.muted)
+                    is ReadResult.Failed -> label(loaded.message, 13f, color = Palette.muted)
+                    is ReadResult.Ok -> {
+                        if (loaded.value.isEmpty()) label("Nessuna misura associabile.", 13f, color = Palette.muted)
+                        loaded.value.forEach { item ->
+                            label("${WorkoutFormat.dateTime(item.measuredAt)} · ${item.systolic}/${item.diastolic} mmHg · ${item.pulse} bpm")
+                            label(OmronWire.phaseLabel(item.phase), 12f, color = Palette.muted)
+                        }
+                    }
+                }
+            }
             when (val loaded = detail) {
                 null -> label("Caricamento del dettaglio…", 13f, color = Palette.muted)
                 is ReadResult.Failed -> card {
@@ -60,6 +76,7 @@ class DetailScreen(private val summary: RemoteWorkout) : Screen() {
             }
         }
         if (server != null) {
+            if (pressure == null) load("pressure") { pressure = server.omronReadings(summary.id) }
             if (detail == null) load("detail") { detail = server.detail(summary.id) }
             if (route == null && summary.trackPointCount > 0) load("route") { route = server.route(summary.id) }
         }
@@ -130,7 +147,7 @@ class DetailScreen(private val summary: RemoteWorkout) : Screen() {
     /** Runs one read off the main thread and shows the screen again; a second request for the same thing is ignored. */
     private fun load(key: String, read: () -> Unit) {
         if (!loading.add(key)) return
-        if (key != "detail" && key != "route") host.refresh()
+        if (key != "detail" && key != "route" && key != "pressure") host.refresh()
         // The read belongs to the activity: rebuilding the view (for another chart, for instance) must not lose it.
         host.scope.launch {
             try { withContext(Dispatchers.IO) { read() } } finally { loading.remove(key) }

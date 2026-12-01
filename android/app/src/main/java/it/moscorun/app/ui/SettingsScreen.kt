@@ -1,6 +1,9 @@
 package it.moscorun.app.ui
 
 import android.app.AlertDialog
+import android.content.Intent
+import android.os.Build
+import it.moscorun.app.ble.omron.OmronActivity
 import android.text.InputType
 import android.view.View
 import android.widget.AdapterView
@@ -40,6 +43,12 @@ class SettingsScreen(private val setup: (AppHost) -> ServerSetup) : Screen() {
         scienceCard()
         scheduleCard()
         card {
+            label("Dispositivi Bluetooth", 17f, bold = true)
+            if (Build.VERSION.SDK_INT >= 31) action("OMRON · pressione arteriosa") {
+                context.startActivity(Intent(context, OmronActivity::class.java))
+            } else label("OMRON richiede Android 12 o successivo.", 13f, color = Palette.muted)
+        }
+        card {
             label("Informazioni", 17f, bold = true)
             action("Diagnostica") { host.open(DiagnosticsScreen()) }
             action("Dati e riservatezza") { host.openPrivacy() }
@@ -74,7 +83,7 @@ class SettingsScreen(private val setup: (AppHost) -> ServerSetup) : Screen() {
         action("Scollega", enabled = !busy) {
             AlertDialog.Builder(context)
                 .setTitle("Scollegare il server?")
-                .setMessage("Indirizzo, token e registro della sincronizzazione vengono cancellati da questo telefono. Gli allenamenti già sul server restano dove sono. Per sincronizzare di nuovo dovrai reinserire indirizzo e token.")
+                .setMessage("Indirizzo, token, registro della sincronizzazione e coda OMRON locale vengono cancellati da questo telefono. Gli allenamenti già sul server restano dove sono. Per sincronizzare di nuovo dovrai reinserire indirizzo e token.")
                 .setPositiveButton("Scollega") { _, _ -> host.disconnect(); serverMessage = null; draftUrl = ""; host.refresh() }
                 .setNegativeButton("Annulla", null).show()
         }

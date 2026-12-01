@@ -130,26 +130,7 @@ public sealed class OmronReadingStore(MoscoRunDbContext db, TimeProvider clock)
                     return Reading(existing, EmptyContext);
                 }
 
-                var row = new OmronReadingRow
-                {
-                    Id = Guid.NewGuid(),
-                    OwnerId = ownerId,
-                    BindingId = profile.Id,
-                    CuffKey = profile.CuffKey,
-                    UserSlot = profile.UserSlot,
-                    RecordKey = native.RecordKey,
-                    NativeHex = native.NativeHex,
-                    MemorySlot = request.MemorySlot,
-                    MeasuredAt = request.MeasuredAt.ToUniversalTime(),
-                    OffsetMinutes = (int)request.MeasuredAt.Offset.TotalMinutes,
-                    ReceivedAt = Normalize(clock.GetUtcNow()),
-                    Systolic = native.Systolic,
-                    Diastolic = native.Diastolic,
-                    Pulse = native.Pulse,
-                    Movement = native.Movement,
-                    IrregularHeartbeat = native.IrregularHeartbeat,
-                    ManuallyConfirmed = request.ManuallyConfirmed,
-                };
+                var row = CreateReading(ownerId, profile, native, request);
                 db.Set<OmronReadingRow>().Add(row);
                 await db.SaveChangesAsync(token);
                 return Reading(row, EmptyContext);
@@ -217,6 +198,30 @@ public sealed class OmronReadingStore(MoscoRunDbContext db, TimeProvider clock)
             .Select(x => new BloodPressureWorkoutWindow(x.Id, x.OwnerId, x.StartedAt, x.EndedAt)).ToListAsync(ct);
         var items = selected.Select(x => Reading(x, BloodPressureWorkoutAssociation.Classify(ownerId, x.MeasuredAt, workouts))).ToArray();
         return new OmronReadingPage(asOf, items, rows.Count > limit);
+    }
+
+    private OmronReadingRow CreateReading(Guid ownerId, OmronProfileRow profile, OmronNativeRecord native, OmronReadingRequest request)
+    {
+        return new OmronReadingRow
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = ownerId,
+            BindingId = profile.Id,
+            CuffKey = profile.CuffKey,
+            UserSlot = profile.UserSlot,
+            RecordKey = native.RecordKey,
+            NativeHex = native.NativeHex,
+            MemorySlot = request.MemorySlot,
+            MeasuredAt = request.MeasuredAt.ToUniversalTime(),
+            OffsetMinutes = (int)request.MeasuredAt.Offset.TotalMinutes,
+            ReceivedAt = Normalize(clock.GetUtcNow()),
+            Systolic = native.Systolic,
+            Diastolic = native.Diastolic,
+            Pulse = native.Pulse,
+            Movement = native.Movement,
+            IrregularHeartbeat = native.IrregularHeartbeat,
+            ManuallyConfirmed = request.ManuallyConfirmed,
+        };
     }
 
     private static bool IsLowerHex(char c) => c is >= '0' and <= '9' or >= 'a' and <= 'f';

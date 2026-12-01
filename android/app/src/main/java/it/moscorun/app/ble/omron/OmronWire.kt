@@ -11,6 +11,7 @@ object OmronWire {
         val exclusive: Boolean, val revoked: Boolean)
     data class RemoteReading(val id: String, val measuredAt: String, val systolic: Int, val diastolic: Int,
         val pulse: Int, val phase: String, val movement: Boolean, val irregular: Boolean)
+    data class RemotePage(val asOf: String, val items: List<RemoteReading>, val hasMore: Boolean)
 
     fun binding(id: String, cuff: String, slot: Int, exclusive: Boolean) = JsonObject().apply {
         addProperty("assignmentId", id)
@@ -34,11 +35,27 @@ object OmronWire {
         o["userSlot"].asInt, OffsetDateTime.parse(o["confirmedAt"].asString).toInstant(),
         o["exclusiveUse"].asBoolean, o["revokedAt"]?.isJsonNull == false)
 
-    fun readings(json: String): List<RemoteReading> =
-        JsonParser.parseString(json).asJsonObject.getAsJsonArray("items").map { item ->
+    fun readings(json: String): List<RemoteReading> = page(json).items
+
+    fun page(json: String): RemotePage {
+        val root = JsonParser.parseString(json).asJsonObject
+        val items = root.getAsJsonArray("items").map { item ->
             val o = item.asJsonObject
             RemoteReading(o["id"].asString, o["measuredAt"].asString, o["systolic"].asInt, o["diastolic"].asInt,
                 o["pulse"].asInt, o.getAsJsonObject("context")["phase"].asString,
                 o["movement"].asBoolean, o["irregularHeartbeat"].asBoolean)
         }
+        return RemotePage(root["asOf"].asString, items, root["hasMore"].asBoolean)
+    }
+
+    fun phaseLabel(phase: String): String = when (phase) {
+        "Before" -> "Pre-allenamento"
+        "During" -> "Durante allenamento"
+        "ImmediateRecovery" -> "Recupero immediato"
+        "EarlyRecovery" -> "Recupero precoce"
+        "IntermediateRecovery" -> "Recupero intermedio"
+        "LateRecovery" -> "Recupero tardivo"
+        "Ambiguous" -> "Associazione ambigua"
+        else -> "Generale"
+    }
 }

@@ -33,7 +33,7 @@ object OmronBackground {
 
     fun schedule(context: Context) {
         if (Build.VERSION.SDK_INT < 31) return
-        val p = OmronCoordinator(context).state().profile
+        val p = OmronCoordinator(context).activeProfile()
         val manager = WorkManager.getInstance(context)
         if (p == null || p.confirmedAt == null || p.revoked) {
             manager.cancelUniqueWork(PERIODIC)
@@ -56,6 +56,7 @@ object OmronBackground {
         WorkManager.getInstance(context).cancelUniqueWork(PERIODIC)
         WorkManager.getInstance(context).cancelUniqueWork(EVENT)
         context.deleteDatabase("omron.db")
+        context.getSharedPreferences("omron-status", Context.MODE_PRIVATE).edit().clear().commit()
         runCatching { KeystoreTokenCipher("moscorun-omron-key").forget() }
     }
 
