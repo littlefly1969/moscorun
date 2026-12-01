@@ -15,8 +15,9 @@ object XiaomiScaleDecoder {
         fun b(i: Int) = data[i].toInt() and 255
         fun u16(i: Int) = b(i) or (b(i + 1) shl 8)
         val flags = b(1)
-        // Bit 6 indicates object mode rather than a person's weighing.
-        if (flags and 0x20 == 0 || flags and 0xc0 != 0) return null
+        // Bit 6 has conflicting interpretations in public decoders; it is not evidence of an object.
+        // Accept valid measurements with an unset clock, and require explicit user attribution.
+        if (flags and 0x20 == 0 || flags and 0x80 != 0) return null
         val kg = when (b(0)) {
             2 -> u16(11) / 200.0
             3 -> u16(11) / 100.0 * 0.45359237
@@ -32,6 +33,7 @@ object XiaomiScaleDecoder {
     fun eventId(data: ByteArray, address: String, received: Instant, zone: ZoneId): String? {
         val reading = decode(data) ?: return null
         fun b(i: Int) = data[i].toInt() and 255
+        if (b(1) and 0x40 != 0) return null
         val local = try {
             LocalDateTime.of(b(2) or (b(3) shl 8), b(4), b(5), b(6), b(7), b(8))
         } catch (_: java.time.DateTimeException) { return null }
